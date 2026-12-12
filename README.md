@@ -50,6 +50,19 @@ Adds focused guardrails for catastrophic shell commands, sensitive file paths, a
 
 Prototypes repo-native, Plate-compatible visual artifacts: select a stable design node in the browser, discuss it with Pi, and watch validated agent mutations or external file edits appear live. Start the included artifact with `/design designs/example.design.json`.
 
+## Check a local web flow
+
+With a local preview already running, give Pi a route, an action and the result you expect:
+
+```text
+/webcheck /settings Open keyboard shortcuts, press Escape and check that focus returns to the opener.
+```
+
+This [prompt template](prompts/webcheck.md) asks Pi to try the keyboard path, inspect screenshots
+at several widths and report layout, console and network failures. It uses the project's approved
+browser tooling. If Pi cannot verify the preview, isolated test data or tooling, it should stop
+and tell you what's missing. Use a route without credentials or tokens.
+
 ## Interactive delegation with Herdr
 
 Pi-clean intentionally does not ship a subprocess delegation tool or duplicate Herdr command reference. Its `interactive-agent-sessions` skill maps short requests to predictable Claude and Codex launch profiles and placement; it reads Herdr's own skill from `herdr --skill` as the canonical guide to current pane, workspace, output, focus, and intervention commands.
@@ -129,7 +142,7 @@ pi-clean/
 ├── skills/                 # GitHub workflow, code-quality, and Proton Pass skills
 ├── .claude-plugin/         # Marks the checkout as a Claude Code plugin exposing skills/
 ├── scripts/                # GitHub issue/worktree helpers
-└── prompts/                # GitHub issue-grooming shortcuts
+└── prompts/                # GitHub issue grooming and local web checks
 ```
 
 ## License
