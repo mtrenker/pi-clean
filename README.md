@@ -59,9 +59,10 @@ With a local preview already running, give Pi a route, an action and the result 
 ```
 
 This [prompt template](prompts/webcheck.md) asks Pi to try the keyboard path, inspect screenshots
-at several widths and report layout, console and network failures. It uses the project's approved
-browser tooling. If Pi cannot verify the preview, isolated test data or tooling, it should stop
-and tell you what's missing. Use a route without credentials or tokens.
+at several widths and report layout, console and network failures. Name the approved browser
+tool in the project's preview instructions or tell Pi directly. If Pi cannot verify the preview,
+data isolation or tooling, it should stop and tell you what's missing. Use a route without
+credentials or tokens.
 
 ## Interactive delegation with Herdr
 
