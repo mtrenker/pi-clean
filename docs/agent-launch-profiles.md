@@ -139,7 +139,7 @@ the same shape, with the verdict as Result and file and line evidence as Check, 
 appends only the delegation boundary, so an ad-hoc launch carries those rules only when its prompt
 does; the handoff template in `interactive-agent-sessions` includes them for that reason.
 
-| Harness | Context file | pi-clean skills | Gap |
+| Harness (September 2026) | Context file | pi-clean skills | Gap |
 | --- | --- | --- | --- |
 | Pi | `AGENTS.md` or `CLAUDE.md` from the working directory and its parents, plus the agent directory, which has none | Listed by name and description from the package `~/.pi/agent/settings.json` declares, `../../code/pi-clean`: whatever branch the primary checkout has. The model reads a full `SKILL.md` only when it picks that skill | In another repository pi-clean's `AGENTS.md` is not loaded, so a manual session follows the rules only if it opens the relevant skill |
 | Claude Code | `CLAUDE.md`, or `AGENTS.md` where a project has no `CLAUDE.md` (the default `claude-md-or-agents-md`); no `~/.claude/CLAUDE.md` exists | Listed as `pi-clean:<skill>` in every session once the checkout is loaded as a plugin: `.claude-plugin/plugin.json` marks the repository as one, and the personal setting `env.CLAUDE_CODE_PLUGIN_DIRS` (or a symlink to the checkout under `~/.claude/skills/`) points Claude at it. Read live from whatever branch is checked out; edits show after `/reload-plugins` or a new session. Verified on Claude Code 2.1.284 on 2026-09-29 | In another repository pi-clean's `AGENTS.md` is not loaded, so a manual session follows the rules only if it opens the relevant skill, as with pi. `--disallowed-tools Agent,Workflow` removes spawning tools and does not affect instructions |
@@ -154,7 +154,7 @@ was present on 2026-12-15. Discovery does not guarantee a model loads the right 
 - Claude Code 2.1.346, Codex CLI 0.177.3, Herdr 0.9.5, `HERDR_ENV=1`, and Herdr 0.7.3 or newer for
   the native worktree API.
 - Herdr lifecycle commands used by recipes: `herdr pane current`, `pane split`, `pane rename`,
-  `pane run`, `pane wait-output`, `tab create`, `agent wait`. `herdr wait` no longer exists.
+  `pane run`, `tab create`, `agent wait`, `agent read`, `agent prompt`. `herdr wait` no longer exists.
 - Herdr's own skill is read from `herdr --skill` at session start. This repository ships no copy of
   it, and none is installed in a personal skill directory on this machine.
 - Version drift is expected, and it fails visibly only where the CLI checks the input: a removed

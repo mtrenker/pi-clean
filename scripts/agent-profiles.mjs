@@ -63,7 +63,7 @@ export const AGENT_PROFILES = {
     designOwner: false
   },
   // Opt-in escalation for work Sol has already failed or is plainly unsuited to. Deliberately
-  // absent from AGENT_PROFILE_IDS. Keep the existing effort for this catalog refresh.
+  // absent from AGENT_PROFILE_IDS. Keep medium for this refresh (see docs/model-selection.md).
   "codex-astra-write": {
     program: "codex",
     model: "gpt-6.3-astra",

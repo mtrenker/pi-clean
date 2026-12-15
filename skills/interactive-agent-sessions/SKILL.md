@@ -1,6 +1,6 @@
 ---
 name: interactive-agent-sessions
-description: Launch and coordinate visible Claude Code, Codex or Pi sessions in Herdr. Use for agent handoffs, Fable reviews, parallel work, non-prompting launches and review rounds.
+description: Launch and coordinate visible Claude Code, Codex or Pi sessions in Herdr. Use for agent handoffs, "make a fable review", "start a fable review", parallel work, YOLO or non-prompting launches and review rounds.
 compatibility: HERDR_ENV=1 and herdr --skill required. Checked with Herdr 0.9.5, Claude Code 2.1.346 and Codex CLI 0.177.3.
 ---
 
