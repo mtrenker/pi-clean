@@ -10,7 +10,9 @@ Run `/agent-guard` for the effective policy, audit log path and last 30 events.
 
 These are checks against accidents, not a sandbox. They don't filter the environment, inspect
 operator shell commands, resolve symlinks or prevent bash from opening files. Matching can miss
-secrets and flag innocent text. The guard doesn't protect a separate Claude or Codex process.
+secrets and flag innocent text. The guard checks displayed text, not the larger structured
+bash output a codemode script can receive or the script's own result. Avoid reading secrets
+into either. The guard doesn't protect a separate Claude or Codex process.
 
 ## Configuration
 
