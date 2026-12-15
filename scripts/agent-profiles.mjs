@@ -19,10 +19,10 @@ export const DELEGATION_BOUNDARY = "Do not spawn native worker subagents or back
   + " worktree, and never create a second workspace for this checkout.";
 
 export const VERIFIED_CLIS = {
-  claude: "2.1.266",
-  codex: "0.153.4",
-  herdr: "0.8.2",
-  verifiedOn: "2026-09-09"
+  claude: "2.1.346",
+  codex: "0.177.3",
+  herdr: "0.9.5",
+  verifiedOn: "2026-12-15"
 };
 
 export const AGENT_PROFILES = {
@@ -46,7 +46,7 @@ export const AGENT_PROFILES = {
   },
   "codex-sol-write": {
     program: "codex",
-    model: "gpt-6-sol",
+    model: "gpt-6.2-sol",
     efforts: CODEX_EFFORTS,
     defaultEffort: "high",
     execution: "workspace-write",
@@ -55,7 +55,7 @@ export const AGENT_PROFILES = {
   },
   "codex-sol-read": {
     program: "codex",
-    model: "gpt-6-sol",
+    model: "gpt-6.2-sol",
     efforts: CODEX_EFFORTS,
     defaultEffort: "medium",
     execution: "read-only",
@@ -63,12 +63,10 @@ export const AGENT_PROFILES = {
     designOwner: false
   },
   // Opt-in escalation for work Sol has already failed or is plainly unsuited to. Deliberately
-  // absent from AGENT_PROFILE_IDS, so no helper command can route to it. Its default effort follows
-  // OpenAI's Astra starting effort of low, one step up, because OpenAI states that efforts do not
-  // map exactly between model generations. See docs/model-selection.md.
+  // absent from AGENT_PROFILE_IDS. Keep the existing effort for this catalog refresh.
   "codex-astra-write": {
     program: "codex",
-    model: "gpt-6-astra",
+    model: "gpt-6.3-astra",
     efforts: CODEX_EFFORTS,
     defaultEffort: "medium",
     execution: "workspace-write",
@@ -141,7 +139,7 @@ export function launchCommand({ profile: id, effort, prompt }) {
         + ` --permission-mode ${profile.execution} -- ${task}`;
     case "codex":
       return `codex --model ${profile.model} -c 'model_reasoning_effort="${level}"'`
-        + `${disabled ? " --disable multi_agent" : ""}`
+        + `${disabled ? " --disable multi_agent --disable multi_agent_v2" : ""}`
         + ` --ask-for-approval never --sandbox ${profile.execution} -- ${task}`;
     case "pi":
       return `pi -- ${task}`;

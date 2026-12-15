@@ -309,7 +309,7 @@ for (const [reviewer, expectedProfile, designMarker] of [
   ],
   [
     "codex",
-    "codex --model gpt-6-sol -c 'model_reasoning_effort=\"high\"' --disable multi_agent --ask-for-approval never --sandbox workspace-write -- ",
+    "codex --model gpt-6.2-sol -c 'model_reasoning_effort=\"high\"' --disable multi_agent --disable multi_agent_v2 --ask-for-approval never --sandbox workspace-write -- ",
     /flag those for Claude Opus 5\.5/,
   ],
 ]) {
@@ -784,7 +784,7 @@ test("launch-command prints the same string the helper launches", async (t) => {
   assert.equal(printed.stdout.trim(), launched);
 });
 
-const DELEGATION_CONTROLS = { claude: "--disallowed-tools Agent,Workflow", codex: "--disable multi_agent" };
+const DELEGATION_CONTROLS = { claude: "--disallowed-tools Agent,Workflow", codex: "--disable multi_agent --disable multi_agent_v2" };
 
 test("rendered commands match the reported profile metadata at every supported effort", () => {
   for (const id of profileIds()) {
@@ -850,11 +850,13 @@ test("profiles reports the pinned models, defaults, and verified CLI versions", 
   const model = (id) => listed.profiles.find((profile) => profile.id === id).model;
   assert.equal(model("claude-opus"), "claude-opus-5-5");
   assert.equal(model("claude-fable"), "claude-fable-5-1");
-  assert.equal(model("codex-sol-write"), "gpt-6-sol");
-  assert.equal(model("codex-sol-read"), "gpt-6-sol");
-  assert.equal(model("codex-astra-write"), "gpt-6-astra");
+  assert.equal(model("codex-sol-write"), "gpt-6.2-sol");
+  assert.equal(model("codex-sol-read"), "gpt-6.2-sol");
+  assert.equal(model("codex-astra-write"), "gpt-6.3-astra");
   assert.equal(listed.profiles.find((profile) => profile.id === "pi-ambient").nativeDelegation, "uncontrolled");
-  assert.equal(listed.verifiedClis.claude, "2.1.266");
+  assert.deepEqual(listed.verifiedClis, {
+    claude: "2.1.346", codex: "0.177.3", herdr: "0.9.5", verifiedOn: "2026-12-15"
+  });
 });
 
 // Astra is the opt-in frontier escalation. Reaching it must stay a typed choice: no agent name
@@ -867,7 +869,7 @@ test("the Astra profile is opt-in, not routed, and renders the frontier model", 
   assert.equal(printed.status, 0, printed.stderr);
   assert.equal(
     printed.stdout.trim(),
-    `codex --model gpt-6-astra -c 'model_reasoning_effort="medium"' --disable multi_agent`
+    `codex --model gpt-6.3-astra -c 'model_reasoning_effort="medium"' --disable multi_agent --disable multi_agent_v2`
       + ` --ask-for-approval never --sandbox workspace-write -- 'escalated task ${DELEGATION_BOUNDARY}'`
   );
 
@@ -904,9 +906,9 @@ test("generated commands parse into the intended argv under a real shell", async
   const expected = {
     "claude-opus": ["--model", "claude-opus-5-5", "--effort", "high", "--disallowed-tools", "Agent,Workflow",
       "--permission-mode", "bypassPermissions", "--", task],
-    "codex-sol-read": ["--model", "gpt-6-sol", "-c", 'model_reasoning_effort="medium"', "--disable", "multi_agent",
+    "codex-sol-read": ["--model", "gpt-6.2-sol", "-c", 'model_reasoning_effort="medium"', "--disable", "multi_agent", "--disable", "multi_agent_v2",
       "--ask-for-approval", "never", "--sandbox", "read-only", "--", task],
-    "codex-astra-write": ["--model", "gpt-6-astra", "-c", 'model_reasoning_effort="medium"', "--disable", "multi_agent",
+    "codex-astra-write": ["--model", "gpt-6.3-astra", "-c", 'model_reasoning_effort="medium"', "--disable", "multi_agent", "--disable", "multi_agent_v2",
       "--ask-for-approval", "never", "--sandbox", "workspace-write", "--", task],
     "pi-ambient": ["--", task]
   };

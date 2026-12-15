@@ -103,15 +103,15 @@ implement the durable Opus direction, and validate it. If implementation reveals
 gap, stop that part and return it to Opus rather than improvising. Capture the Opus direction in the
 issue, a design artifact, or repository documentation before dependent implementation starts.
 
-When coordinating with a delegated agent:
+For launch confirmation, waits, callbacks and collecting the result, follow
+[completion ownership](../skills/interactive-agent-sessions/SKILL.md#completion-ownership).
+Keep the delegate visible and interruptible. The parent verifies results and continues the
+authorized work.
 
-1. Observe `working` before considering the launch successful. If the agent becomes `blocked`, read its output and bring it to the operator's attention instead of continuing to wait.
-2. After `working` has been observed, accept either `done` or `idle` as settled and read the final pane output. Herdr's `done` means completed but unread; focusing or reading the completed pane can acknowledge that ephemeral state and return it to `idle`, so a waiter must never require only `done`.
-3. Keep the pane available so the operator can focus it to inspect, guide, interrupt, or resume the agent.
-
-Launch settings come from `scripts/agent-profiles.mjs`, and [Model selection](model-selection.md) records which model each profile pins and why. Managed Claude authors and reviewers run the `claude-opus` profile: `claude-opus-5-5`, effort `high`, `--permission-mode bypassPermissions`. Managed Codex authors and reviewers run `codex-sol-write`: `gpt-6-sol`, effort `high`, `--ask-for-approval never --sandbox workspace-write`. `codex-astra-write` pins OpenAI's frontier model `gpt-6-astra` as an opt-in escalation reachable only through `launch-command`; no managed command routes to it. The removed `--full-auto` alias is gone, and no profile uses `danger-full-access`. Managed Pi and Codex prompts require an Opus handoff instead of inventing unresolved design.
-
-Every rendered launch appends a delegation boundary to its prompt, and the vendor profiles add a flag at every effort level: Codex passes `--disable multi_agent`, Claude passes `--disallowed-tools Agent,Workflow` for its two documented spawning tools. `pi-ambient` has no such flag, because Pi loads extensions from personal settings that this repository does not control. These are boundaries, not guarantees. Each session still has a shell, the flags are not verified end to end, and neither profile sandboxes the host. A detached worktree isolates Git state rather than untrusted repository code; stronger sandboxing is separate follow-up work.
+[Launch profiles](agent-launch-profiles.md) describe the worker controls and their limits.
+Managed authors and reviewers default to Opus. Codex routes to Sol, not the opt-in Astra
+profile. All launches carry the delegation boundary. A shell or a personal Pi extension can
+still start a worker. A detached worktree isolates Git state, not the host.
 
 These profiles avoid repeated prompts for routine local reads, tests, and review commands. They do not authorize publishing a review, approving, merging, deleting remote branches, or another protected remote mutation without explicit operator approval.
 

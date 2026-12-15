@@ -38,9 +38,9 @@ A recipe that hand-writes `claude --model ...` is a defect, not a shortcut.
 | --- | --- | --- | --- | --- | --- |
 | `claude-opus` | `claude` | `claude-opus-5-5` | `high` | `--permission-mode bypassPermissions` | disabled |
 | `claude-fable` | `claude` | `claude-fable-5-1` | `high` | `--permission-mode bypassPermissions` | disabled |
-| `codex-sol-write` | `codex` | `gpt-6-sol` | `high` | `--ask-for-approval never --sandbox workspace-write` | disabled |
-| `codex-sol-read` | `codex` | `gpt-6-sol` | `medium` | `--ask-for-approval never --sandbox read-only` | disabled |
-| `codex-astra-write` | `codex` | `gpt-6-astra` | `medium` | `--ask-for-approval never --sandbox workspace-write` | disabled |
+| `codex-sol-write` | `codex` | `gpt-6.2-sol` | `high` | `--ask-for-approval never --sandbox workspace-write` | disabled |
+| `codex-sol-read` | `codex` | `gpt-6.2-sol` | `medium` | `--ask-for-approval never --sandbox read-only` | disabled |
+| `codex-astra-write` | `codex` | `gpt-6.3-astra` | `medium` | `--ask-for-approval never --sandbox workspace-write` | disabled |
 | `pi-ambient` | `pi` | ambient | ambient | ambient | uncontrolled |
 
 Helper defaults:
@@ -88,13 +88,11 @@ throughput, is the binding constraint.
 reaches ad-hoc `launch-command` launches and skill recipes, not only managed issue and review
 prompts. The prompt is the binding rule; the flags below are a second layer.
 
-Flags per vendor, checked against Claude Code 2.1.266, Codex CLI 0.153.4, and Herdr 0.8.2 on
-2026-09-09:
+Checked Claude Code 2.1.346, Codex CLI 0.177.3 and Herdr 0.9.5 on 2026-12-15 (#77):
 
-- Codex: `--disable multi_agent`, equivalent to `-c features.multi_agent=false`. Verified with
-  `codex --disable multi_agent features list`, which reports `multi_agent stable false` while the
-  unoverridden default is `true` at every effort level. An unknown feature name exits non-zero with
-  `Unknown feature flag`, so a typo fails visibly.
+- Codex: `--disable multi_agent --disable multi_agent_v2`. Local `features list` showed the
+  deprecated switch on and the stable v2 switch off. With both overrides it reported both off.
+  Pin both rather than rely on a changing default. Earlier CLIs may reject unknown switches.
 - Claude: `--disallowed-tools Agent,Workflow`. The tools reference gives `Agent` as the canonical
   name of the tool that spawns a subagent and `Workflow` as the one that runs a script orchestrating
   many subagents in the background; both are the strings permission rules match. The permissions
@@ -147,14 +145,13 @@ does; the handoff template in `interactive-agent-sessions` includes them for tha
 | Claude Code | `CLAUDE.md`, or `AGENTS.md` where a project has no `CLAUDE.md` (the default `claude-md-or-agents-md`); no `~/.claude/CLAUDE.md` exists | Listed as `pi-clean:<skill>` in every session once the checkout is loaded as a plugin: `.claude-plugin/plugin.json` marks the repository as one, and the personal setting `env.CLAUDE_CODE_PLUGIN_DIRS` (or a symlink to the checkout under `~/.claude/skills/`) points Claude at it. Read live from whatever branch is checked out; edits show after `/reload-plugins` or a new session. Verified on Claude Code 2.1.284 on 2026-09-29 | In another repository pi-clean's `AGENTS.md` is not loaded, so a manual session follows the rules only if it opens the relevant skill, as with pi. `--disallowed-tools Agent,Workflow` removes spawning tools and does not affect instructions |
 | Codex | `AGENTS.override.md` or `AGENTS.md` from the project root and scoped directories, plus `~/.codex/AGENTS.md`, which does not exist | Not discovered. Codex reads `~/.codex/skills`, `~/.agents/skills`, and project `.agents/skills`, which hold only its system skills and `hf-cli` | Same as Claude Code |
 
-For Claude Code the repository closes its half of the gap with the plugin manifest; the one personal
-setting that points at the checkout is Martin's. Claude Code does not read `~/.agents/skills/`, so
-no single directory serves both harnesses: Codex still needs its own personal skill installation, or a
-pointer in each target repository's `AGENTS.md`, and both are left to Martin.
+That table describes the September setup. The current [checkout instructions](../README.md#load-skills-directly-from-a-checkout)
+use a package for Pi, a plugin for Claude Code and a bundle symlink for Codex. The local link
+was present on 2026-12-15. Discovery does not guarantee a model loads the right skill.
 
 ## Compatibility assumptions
 
-- Claude Code 2.1.266, Codex CLI 0.153.4, Herdr 0.8.2, `HERDR_ENV=1`, and Herdr 0.7.3 or newer for
+- Claude Code 2.1.346, Codex CLI 0.177.3, Herdr 0.9.5, `HERDR_ENV=1`, and Herdr 0.7.3 or newer for
   the native worktree API.
 - Herdr lifecycle commands used by recipes: `herdr pane current`, `pane split`, `pane rename`,
   `pane run`, `pane wait-output`, `tab create`, `agent wait`. `herdr wait` no longer exists.
