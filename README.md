@@ -29,8 +29,8 @@ change the source each harness reads. Restart the harness after setup to refresh
 
   This adds the whole bundle without replacing other global skills or linking each skill
   separately. Newly added skill folders are included on discovery, and `_shared` resources
-  remain in the checkout. Verified with Codex CLI 0.159.0: the skills resolve to checkout
-  paths and appear as `pi-clean:<name>`. The command refuses to overwrite an existing destination.
+  remain in the checkout. Verified with Codex CLI 0.159.0: the seven skills present at the time resolved to checkout
+  paths and appeared as `pi-clean:<name>`. The command refuses to overwrite an existing destination.
 
 Codex marketplace installation copies even local plugins into its cache. Use the bundle link
 for live checkout development; `plugin.json` remains available for packaged distribution.

@@ -56,7 +56,8 @@ An assigned implementation task includes its coherent commits, pushing its own b
 or updating its ready PR. Fix failing checks in scope. Don't pause for routine steps or show the
 PR draft for approval. Commit only your work. Preserve unrelated changes without stashing them.
 If publication is blocked, report the committed branch and proposed PR. A stricter local rule
-wins. No grant extends to another task, a protected action above or expanding the agreed scope.
+wins. Routine delivery does not grant merge, review publication, approval, deployment beyond
+normal CI/previews, destructive actions or scope growth.
 
 ### Shorthand and bundled grants
 

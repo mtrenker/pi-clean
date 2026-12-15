@@ -1,6 +1,6 @@
 ---
 name: github-issues
-description: Manage GitHub issues, Projects, dependencies, labels, milestones and agent readiness with gh.
+description: Manage GitHub issues, Projects, dependencies, labels, milestones and agent readiness with gh. Use for grooming, backlog maintenance and turning findings into issues.
 ---
 
 # GitHub issues
