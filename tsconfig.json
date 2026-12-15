@@ -10,10 +10,9 @@
     "declaration": false,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "jsx": "react-jsx",
     "allowImportingTsExtensions": true,
     "types": ["node"]
   },
-  "include": ["extensions/**/*.ts", "extensions/**/*.tsx"],
+  "include": ["extensions/**/*.ts"],
   "exclude": ["node_modules"]
 }
