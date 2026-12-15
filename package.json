@@ -14,7 +14,6 @@
     "test:extensions": "node --test scripts/extension-loader.test.mjs",
     "test:supply-chain": "node --test .github/scripts/*.test.js",
     "test:guard": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test extensions/agent-guard/*.test.ts",
-    "test:github-planning": "node --test scripts/github-planning.test.mjs",
     "test:github-work": "node --test scripts/github-work.test.mjs"
   },
   "dependencies": {
@@ -41,9 +40,6 @@
     ],
     "skills": [
       "./skills"
-    ],
-    "prompts": [
-      "./prompts"
     ],
     "themes": [
       "./themes"

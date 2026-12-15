@@ -9,47 +9,20 @@ description: >-
 
 # Agile engineering
 
-Working software over comprehensive documentation. Feedback over big plans.
-Iterate rather than trying to get everything perfect the first time. Optimize for
-what the user can try, learn or decide, not how much work the agent can produce.
+Build the next useful change and get feedback while direction is cheap to change. Don't require
+a plan for obvious work. Include affected callers, tests, fixtures and configuration. Stop at
+the agreed outcome. Incidental cleanup requires explicit [boyscout](../boyscout/SKILL.md) invocation.
 
-Required checks, security, privacy, independent review and authorization still
-apply. This skill scales optional work; it does not waive repository rules. Follow
-[the shared workflow policy](../_shared/github-workflow.md) for GitHub delivery.
-
-## Build the next useful thing
-
-- Identify the current need and the smallest complete end-to-end change that serves it.
-  Include affected callers, tests, fixtures and configuration. These complete the
-  agreed behavior; speculative features expand it. For obvious work, do it; a
-  formal plan is not a prerequisite. Incidental cleanup is not automatic: only an
-  explicit invocation of `boyscout` enables the shared policy's
-  [narrow ticketless exception](../_shared/github-workflow.md#opt-in-boy-scout-cleanup).
-- Plan only to the next useful feedback point. Later possibilities can stay one
-  sentence, not phases, speculative child issues or a production roadmap.
-- Resolve uncertainty with a small experiment, not an architecture for every
-  possible answer. Ask about consequential choices; make reversible routine
-  choices within the agreed direction without another approval loop.
-- Show working behavior early enough to change direction cheaply. Stop at the
-  agreed outcome. Feedback decides the next increment; momentum does not.
+Follow the [shared workflow](../_shared/github-workflow.md) for GitHub delivery, authorization,
+independent review and effective-target checks before database, service or shared-environment
+writes. Required checks still apply.
 
 ## Match effort to consequences
 
-These are judgments, not modes to declare or forms to fill out.
-
-- A prototype answers a question. Hardcoded values, fixtures and manual checks
-  are fine when they answer it honestly. State what is fake or unsupported; stop
-  with the result. Do not silently add deployment, generalization or hardening.
-  Keeping it as product code is the user's decision, not an automatic rewrite.
-- A durable increment solves today's need with code the owner can understand and
-  change. Reuse existing patterns; prefer direct code over speculative layers,
-  configuration and extension points. Refactor when a current need justifies it.
-- Increase rigor where failure has real consequences: lost data, exposed secrets,
-  broken authorization, hard-to-reverse changes or reachable concurrency failures.
-  Investigate and check those paths. Record recovery steps when undoing is not
-  trivial. A small diff can be risky; a large prototype need not be production work.
-  Before database, service or shared-environment writes, the writer follows the
-  [effective-target check](../_shared/github-workflow.md#safety) in its own execution context.
+Resolve uncertainty with a small experiment. Label fake data and unverified behavior. Don't
+turn a prototype into production code without a decision. Add rigor for possible data loss,
+secret exposure, authorization failures, irreversible changes and reachable concurrency bugs.
+Check those paths and record recovery steps when undoing the change is hard.
 
 ## Test what earns its place
 
@@ -92,42 +65,13 @@ finding.
 
 ## Write for the person who must act
 
-- An issue explains who needs the change and why, the intended outcome, how to
-  check it, and where it stops. A user story communicates value, not a walkthrough
-  or implementation plan. Link supporting agent context instead of repeating it.
-- A pull request explains the delivered outcome, meaningful deviations from the
-  linked issue, validation and limitations. Do not retell the specification or
-  report every action taken.
-- Aim for one screen, not a word quota. Keep constraints, blockers and acceptance
-  details that change the work. Omit empty sections and boilerplate unless the
-  repository requires them. A cold agent needs actionable context, not a transcript.
-- Split issues only when work is independently deliverable or genuinely blocking.
-  Do not manufacture a parent and children for one small change.
-- Docs explain use, non-obvious decisions and operational facts a future reader
-  needs. Do not narrate code, duplicate evidence or create a report to prove effort.
-- When unfinished work will continue in another session, use [resume notes](../interactive-agent-sessions/references/templates.md#resume-notes)
-  to preserve decisions and pending work without copying completed artifacts.
-
-A small issue can be four lines; use repository-required headings where applicable:
-
-> Show failed check names in `status` so I do not have to open CI logs.
-> Add names to the existing output; no rerun command or new UI.
-> Check with a failing PR: failed names appear; passing checks are not listed.
-> Stop when that output works. Context: link the existing CI discussion.
-
-## Notice when the work grows
-
-A one-caller abstraction, tests dwarfing the behavior, or an issue nobody wants to
-read is a reason to ask: "Which current need does this serve?" It is not an automatic
-ban. Simplify what adds no value. Reviewers must name a reachable failure or current
-maintenance cost, not turn hypothetical future needs into blockers.
+Keep issues self-contained: outcome, next increment, verification and stopping point. Link
+decisions instead of copying transcripts. PRs explain delivered value, deviations, validation
+and limitations. Document use and non-obvious operational decisions. Use
+[resume notes](../interactive-agent-sessions/references/templates.md#resume-notes) for handoffs.
 
 ## When guidance fails repeatedly
 
-Start with an observed failure and check whether the relevant guidance was available
-and followed. Repair missing access or conflicting instructions before adding rules.
-Prefer an existing deterministic check for a mechanical failure; add a focused check
-when the risk warrants it. Put judgment about scope and outcome clarity in the parent
-or independent review. Replace ineffective or duplicate instructions rather than
-append another warning. Judge the change on subsequent work, not on the presence of
-new guidance.
+Start from an observed failure. Check whether guidance was available and followed. Fix access
+or contradictions before adding rules. Prefer deterministic checks for mechanical mistakes.
+Judge improvements by subsequent work, not the number of warnings.

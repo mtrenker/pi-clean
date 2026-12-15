@@ -29,7 +29,7 @@ change the source each harness reads. Restart the harness after setup to refresh
 
   This adds the whole bundle without replacing other global skills or linking each skill
   separately. Newly added skill folders are included on discovery, and `_shared` resources
-  remain in the checkout. Verified with Codex CLI 0.159.0: all seven skills resolve to checkout
+  remain in the checkout. Verified with Codex CLI 0.159.0: the skills resolve to checkout
   paths and appear as `pi-clean:<name>`. The command refuses to overwrite an existing destination.
 
 Codex marketplace installation copies even local plugins into its cache. Use the bundle link
@@ -73,6 +73,7 @@ The package includes reusable skills. Pi loads them through the package manifest
 loads the same directory as a plugin named `pi-clean` when `CLAUDE_CODE_PLUGIN_DIRS` in the personal
 settings names the checkout, so a skill shows up as `pi-clean:<name>` in every Claude session:
 
+- `agile-engineering` for scope, feedback and risk-based testing.
 - `experience-design-quality` for emotionally fitting, distinctive, accessible experience design across product contexts.
 - `interactive-agent-sessions` for visible, focusable Claude, Codex, and Fable sessions with deterministic models, effort, permissions, prompts, and Herdr placement.
 - `github-issues` for Projects, issue hierarchy, dependencies, milestones, grooming, and human/agent readiness.
@@ -86,16 +87,6 @@ Invoke `/skill:boyscout` in Pi during an authorized task (`/reload` first in an 
 session); it is never automatic. It reads the working repository's root `boyscout.md`, whose
 entries need only a problem, affected paths and a validation check; see the
 [entry example](skills/boyscout/SKILL.md#keep-findings-local).
-
-The package also provides deterministic, read-only cross-repository issue grooming. User portfolio configuration lives in `~/.pi/agent/github-workflow.json` (override with `PI_GITHUB_WORKFLOW_CONFIG`); the package never creates it during inspection. Use `/github-add`, `/github-groom`, or `/github-daily`, or run:
-
-```bash
-node scripts/github-planning.mjs snapshot <portfolio> --format json
-node scripts/github-planning.mjs groom <portfolio>
-node scripts/github-planning.mjs daily <portfolio>
-```
-
-See [the deterministic issue-grooming guide](docs/github-planning.md) and its placeholder-only [configuration example](docs/github-workflow.example.json).
 
 Issue implementation and independent reviews run in isolated worktrees. Inside Herdr, issue author worktrees use Herdr's native linked-worktree lifecycle:
 
@@ -122,8 +113,7 @@ pi-clean/
 ├── extensions/agent-guard/ # Shell, path, and output safety guardrails
 ├── skills/                 # GitHub workflow, code-quality, and Proton Pass skills
 ├── .claude-plugin/         # Marks the checkout as a Claude Code plugin exposing skills/
-├── scripts/                # GitHub issue/worktree helpers
-└── prompts/                # GitHub issue-grooming shortcuts
+└── scripts/                # GitHub worktree and agent launch helpers
 ```
 
 ## License
