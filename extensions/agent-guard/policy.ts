@@ -1,24 +1,3 @@
-/**
- * Agent Guard — Policy Contract
- *
- * This file is the single source of truth for all guard lists, patterns, and
- * configuration defaults. Every other module (env.ts, path-guard.ts,
- * action-guard.ts, redaction.ts) imports constants from here rather than
- * defining its own.
- *
- * Config merging order (highest → lowest precedence):
- *   1. Project-level  : <cwd>/.pi/agent-guard.json
- *   2. Global-level   : ~/.pi/agent/agent-guard.json
- *   3. Hardcoded      : DEFAULT_POLICY (this file)
- *
- * Exception: `actionGuard.classifier` is honored from the global file only;
- * a project file can set `enabled: false` and nothing else (see loadPolicy).
- *
- * Deferred capabilities are annotated with // ⚠ deferred (mvp) and are
- * intentionally absent from the interface and defaults. Do not add them
- * without updating extensions/agent-guard/README.md in the same PR.
- */
-
 import * as fs from "fs";
 import * as os from "os";
 import * as path from "path";
@@ -46,27 +25,6 @@ export interface LabelledPattern {
 export interface SecretGuardPolicy {
   /** Master switch. When false, all secretGuard logic is skipped. */
   enabled: boolean;
-
-  /**
-   * Regex patterns matched against environment variable **names**.
-   * Any variable whose name matches is stripped from the bash environment
-   * via the unset preamble, unless its name also appears in `preserveEnvVars`.
-   *
-   * Patterns are matched case-insensitively.
-   *
-   * // ⚠ deferred (mvp): password-manager secret injection — when a future
-   * // version supports injecting secrets from a vault (e.g. 1Password, Bitwarden)
-   * // into subprocesses, the injection mechanism will gate on this list so that
-   * // only vault-managed vars are re-introduced after stripping.
-   */
-  stripEnvPatterns: string[];
-
-  /**
-   * Exact environment variable names that must be preserved even if their
-   * name matches a pattern in `stripEnvPatterns`. Useful for toolchain vars
-   * (PATH, HOME, NODE_ENV, …) that must be present for commands to work.
-   */
-  preserveEnvVars: string[];
 
   /**
    * Glob patterns for file paths that are **hard-blocked** from being read,
@@ -113,37 +71,8 @@ export interface ActionGuardPolicy {
   /** Master switch. When false, all actionGuard logic is skipped. */
   enabled: boolean;
 
-  /**
-   * Labelled regex patterns matched against the full bash command string
-   * **before** the env-stripping preamble is prepended. Any command that
-   * matches is hard-blocked; no operator confirmation is requested.
-   *
-   * Keep this list small and high-confidence. The goal is to prevent
-   * accidental catastrophic operations, not to create a general allow/deny
-   * policy.
-   *
-   * // ⚠ deferred (mvp): per-project approval workflows — a future version
-   * // may support a `warnPatterns` list analogous to secretGuard's
-   * // `warnOnlyPaths`, pausing execution and asking the operator to approve.
-   *
-   * Risk scoring of arbitrary calls exists only as the opt-in shadow
-   * classifier below (classifier.ts): it logs verdicts and never blocks.
-   */
+  /** Matching bash commands are blocked without a prompt. */
   catastrophicPatterns: LabelledPattern[];
-
-  /** Shadow-mode classification of allowed tool calls. Global file only. */
-  classifier: ClassifierPolicy;
-}
-
-export interface ClassifierPolicy {
-  /** Off by default: no tool arguments leave the process unless the operator opts in. */
-  enabled: boolean;
-  /** Pi provider id of a classifier model, e.g. "voyager-classifiers". */
-  provider: string;
-  /** Classifier model id within that provider, e.g. "clef". */
-  model: string;
-  /** Classifier verdict log. Same resolution rules as auditLogPath. */
-  logPath: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -186,64 +115,6 @@ export const DEFAULT_POLICY: GuardPolicy = {
   // -------------------------------------------------------------------------
   secretGuard: {
     enabled: true,
-
-    /**
-     * Strip env vars whose names match any of these case-insensitive patterns.
-     * Covers the most common credential naming conventions across AWS, GitHub,
-     * OpenAI, Anthropic, database, and generic secret naming schemes.
-     */
-    stripEnvPatterns: [
-      // Generic credential suffixes
-      "_(KEY|SECRET|TOKEN|PASSWORD|PASSWD|PASS|CREDENTIAL|CREDENTIALS|CERT|PRIVATE_KEY|PRIVATE)$",
-      // AWS – explicit to catch non-suffix forms
-      "^AWS_ACCESS_KEY_ID$",
-      "^AWS_SECRET_ACCESS_KEY$",
-      "^AWS_SESSION_TOKEN$",
-      "^AWS_SECURITY_TOKEN$",
-      // Git hosting providers
-      "^(GITHUB|GH|GITLAB|BITBUCKET)_TOKEN$",
-      "^GH_PAT$",
-      // LLM/AI providers
-      "^(ANTHROPIC|OPENAI|COHERE|HUGGINGFACE|REPLICATE|TOGETHER)_API_KEY$",
-      "^GEMINI_API_KEY$",
-      // Database connection strings (may embed passwords)
-      "^(DATABASE|DB|MONGO|POSTGRES|MYSQL|REDIS)_URL$",
-      "^(DATABASE|DB)_DSN$",
-      // Generic secret-shaped names
-      "^(SECRET|PRIVATE_KEY|SIGNING_KEY|ENCRYPTION_KEY)$",
-    ],
-
-    /**
-     * These exact env var names are always preserved even if they match a
-     * pattern in `stripEnvPatterns`. Only override if absolutely necessary.
-     */
-    preserveEnvVars: [
-      "PATH",
-      "HOME",
-      "USER",
-      "LOGNAME",
-      "SHELL",
-      "TERM",
-      "TERM_PROGRAM",
-      "COLORTERM",
-      "LANG",
-      "LC_ALL",
-      "LC_CTYPE",
-      "LC_MESSAGES",
-      "TMPDIR",
-      "TMP",
-      "TEMP",
-      "XDG_RUNTIME_DIR",
-      "XDG_CONFIG_HOME",
-      "XDG_DATA_HOME",
-      "XDG_CACHE_HOME",
-      "PWD",
-      "OLDPWD",
-      "NODE_ENV",
-      "CI",
-      "NO_COLOR",
-      "FORCE_COLOR",
-    ],
 
     /**
      * Files in these glob patterns are hard-blocked from all file-tool access.
@@ -393,13 +264,6 @@ export const DEFAULT_POLICY: GuardPolicy = {
         pattern: "\\bchmod\\b.{0,30}-[^\\s]*R[^\\s]*\\s+[0-7]*7[0-7]{2}\\s+/\\s*$",
       },
     ],
-
-    classifier: {
-      enabled: false,
-      provider: "",
-      model: "",
-      logPath: "~/.pi/agent/agent-guard-classifier.jsonl",
-    },
   },
 };
 
@@ -475,15 +339,6 @@ export function loadPolicy(cwd: string): GuardPolicy {
 
   const globalOverride = readJsonFile(globalConfigPath);
   const projectOverride = readJsonFile(projectConfigPath);
-
-  // Enabling the classifier sends tool arguments to a provider, so a cloned
-  // repository must not be able to opt in or redirect them. It may opt out.
-  const projectActionGuard = projectOverride?.actionGuard as Record<string, unknown> | undefined;
-  if (typeof projectActionGuard === "object" && projectActionGuard !== null && "classifier" in projectActionGuard) {
-    const requested = projectActionGuard.classifier as { enabled?: unknown } | null;
-    if (requested?.enabled === false) projectActionGuard.classifier = { enabled: false };
-    else delete projectActionGuard.classifier;
-  }
 
   let policy = DEFAULT_POLICY;
   if (globalOverride) {

@@ -1,24 +1,3 @@
-/**
- * Agent Guard — Catastrophic Command Blocking
- *
- * Exports a single function `checkAction` that pattern-matches a bash
- * command string against the configured `actionGuard.catastrophicPatterns`
- * list and returns a blocking decision.
- *
- * Design decisions (from docs/agent-guard/01-architecture.md §4.3):
- *   - Hard-block only; no interactive confirmation.
- *   - Patterns are checked against the ORIGINAL command string, before the
- *     env-unset preamble is prepended.
- *   - The list is intentionally short — only patterns with near-zero false-
- *     positive risk and catastrophic, irreversible consequences.
- *
- * ⚠ deferred (mvp):
- *   - Per-project approval workflows (warnPatterns / confirm flow).
- *
- * Risk scoring of arbitrary calls is the opt-in shadow classifier in
- * classifier.ts, which logs verdicts and never blocks.
- */
-
 import type { GuardPolicy } from "./policy.js";
 
 // ---------------------------------------------------------------------------
@@ -75,7 +54,7 @@ function getCompiledCatastrophic(
  * includes the matched pattern label so operators can understand why the
  * command was rejected.
  *
- * @param command - The raw bash command string (before preamble prepending).
+ * @param command - The raw bash command string.
  * @param policy  - The loaded guard policy.
  */
 export function checkAction(

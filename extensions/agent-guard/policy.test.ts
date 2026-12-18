@@ -30,8 +30,6 @@ test("DEFAULT_POLICY has all top-level fields", () => {
 test("DEFAULT_POLICY.secretGuard has required fields with correct types", () => {
   const sg = DEFAULT_POLICY.secretGuard;
   assert.equal(typeof sg.enabled, "boolean");
-  assert.ok(Array.isArray(sg.stripEnvPatterns));
-  assert.ok(Array.isArray(sg.preserveEnvVars));
   assert.ok(Array.isArray(sg.hardBlockPaths));
   assert.ok(Array.isArray(sg.warnOnlyPaths));
   assert.ok(Array.isArray(sg.redactionPatterns));
@@ -49,15 +47,6 @@ test("DEFAULT_POLICY.secretGuard.enabled is true", () => {
 
 test("DEFAULT_POLICY.actionGuard.enabled is true", () => {
   assert.equal(DEFAULT_POLICY.actionGuard.enabled, true);
-});
-
-test("DEFAULT_POLICY.secretGuard.stripEnvPatterns is non-empty", () => {
-  assert.ok(DEFAULT_POLICY.secretGuard.stripEnvPatterns.length > 0);
-});
-
-test("DEFAULT_POLICY.secretGuard.preserveEnvVars includes PATH and HOME", () => {
-  assert.ok(DEFAULT_POLICY.secretGuard.preserveEnvVars.includes("PATH"));
-  assert.ok(DEFAULT_POLICY.secretGuard.preserveEnvVars.includes("HOME"));
 });
 
 test("DEFAULT_POLICY.secretGuard.hardBlockPaths includes SSH private key patterns", () => {
@@ -122,11 +111,6 @@ test("loadPolicy returns DEFAULT_POLICY when no config files exist", () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ag-policy-test-"));
   try {
     const policy = loadPolicy(tmpDir);
-    // Structural check: key counts should match
-    assert.equal(
-      policy.secretGuard.stripEnvPatterns.length,
-      DEFAULT_POLICY.secretGuard.stripEnvPatterns.length,
-    );
     assert.equal(
       policy.actionGuard.catastrophicPatterns.length,
       DEFAULT_POLICY.actionGuard.catastrophicPatterns.length,
@@ -214,7 +198,6 @@ test("loadPolicy merges project-level override: nested object fields merge", () 
     assert.equal(policy.actionGuard.enabled, false);
     // secretGuard should be unchanged
     assert.equal(policy.secretGuard.enabled, true);
-    assert.ok(policy.secretGuard.stripEnvPatterns.length > 0);
   } finally {
     fs.rmSync(tmpDir, { recursive: true });
   }
@@ -247,51 +230,4 @@ test("loadPolicy silently ignores an empty project config directory", () => {
   } finally {
     fs.rmSync(tmpDir, { recursive: true });
   }
-});
-
-// ---------------------------------------------------------------------------
-// loadPolicy — classifier is honored from the global file only
-// ---------------------------------------------------------------------------
-
-function withHome(global: object | undefined, project: object | undefined, fn: (cwd: string) => void) {
-  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ag-policy-home-"));
-  const previous = process.env.HOME;
-  process.env.HOME = home;
-  try {
-    if (global) {
-      fs.mkdirSync(path.join(home, ".pi", "agent"), { recursive: true });
-      fs.writeFileSync(path.join(home, ".pi", "agent", "agent-guard.json"), JSON.stringify(global));
-    }
-    const cwd = path.join(home, "project");
-    fs.mkdirSync(path.join(cwd, ".pi"), { recursive: true });
-    if (project) fs.writeFileSync(path.join(cwd, ".pi", "agent-guard.json"), JSON.stringify(project));
-    fn(cwd);
-  } finally {
-    process.env.HOME = previous;
-    fs.rmSync(home, { recursive: true });
-  }
-}
-
-const GLOBAL_ON = { actionGuard: { classifier: { enabled: true, provider: "voyager-classifiers", model: "clef" } } };
-
-test("DEFAULT_POLICY has the classifier off", () => {
-  assert.equal(DEFAULT_POLICY.actionGuard.classifier.enabled, false);
-});
-
-test("a project file cannot enable the classifier or redirect it, but can disable it", () => {
-  const redirect = { actionGuard: { classifier: { enabled: true, provider: "paid-cloud", model: "x", logPath: "/tmp/x" } } };
-  withHome(undefined, redirect, (cwd) => {
-    assert.deepEqual(loadPolicy(cwd).actionGuard.classifier, DEFAULT_POLICY.actionGuard.classifier);
-  });
-  withHome(GLOBAL_ON, redirect, (cwd) => {
-    assert.deepEqual(loadPolicy(cwd).actionGuard.classifier, {
-      ...DEFAULT_POLICY.actionGuard.classifier,
-      ...GLOBAL_ON.actionGuard.classifier,
-    });
-  });
-  withHome(GLOBAL_ON, { actionGuard: { classifier: { enabled: false, provider: "other" } } }, (cwd) => {
-    const { classifier } = loadPolicy(cwd).actionGuard;
-    assert.equal(classifier.enabled, false);
-    assert.equal(classifier.provider, "voyager-classifiers");
-  });
 });
