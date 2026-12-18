@@ -17,7 +17,7 @@ This package separates durable project state from live execution:
 
 The `github-issues` and `github-pull-requests` skills define the agent workflow, and
 [Reviewable delivery](reviewable-delivery.md) records the design behind their checkpoint, preview,
-and stacked pull request rules. The read-only `scripts/github-planning.mjs` helper provides configured cross-repository snapshots, structural findings, draft validation, and the `/github-daily` evidence sequence; see [Deterministic GitHub planning](github-planning.md). The `scripts/github-work.mjs` helper separately owns worktree and Herdr lifecycle mechanics, and reads every executable launch setting from `scripts/agent-profiles.mjs`; see [Agent launch profiles](agent-launch-profiles.md).
+and stacked pull request rules. The `scripts/github-work.mjs` helper owns worktree and Herdr lifecycle mechanics, and reads every executable launch setting from `scripts/agent-profiles.mjs`; see [Agent launch profiles](agent-launch-profiles.md).
 
 ## Project planning and work admission
 

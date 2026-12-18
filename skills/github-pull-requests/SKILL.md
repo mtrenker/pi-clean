@@ -6,98 +6,47 @@ compatibility: Requires git, an authenticated GitHub CLI (gh), and Herdr for man
 
 # GitHub pull requests
 
-Read [the shared workflow policy](../_shared/github-workflow.md) before acting. It defines the
-checkpoint, preview, commit, and layer concepts and the authorization each one needs.
-Apply [agile-engineering](../agile-engineering/SKILL.md) when judging scope and validation.
+Follow the [shared policy](../_shared/github-workflow.md) for authorization, checkpoints,
+previews and isolation. Respect repository exceptions, including shared-checkout rules.
 
 ## Open a pull request
 
-Work from the issue worktree, not the primary checkout. Before proposing a PR:
+Check branch, status, commits and diff against the intended base, including `git diff --check`.
+Run required validation. Push only the issue or layer branch. Use the repository template and
+prefer `--body-file`. Lead with what changed for the user. Link the issue: `Closes #N` only for
+full resolution, otherwise `Refs #N`. Include meaningful deviations, checks and results (including
+failures), limitations and preview evidence. Aim for one screen. Avoid repeating the issue.
 
-```bash
-git status --short --branch
-git diff --check
-git log --oneline --decorate <base>..HEAD
-git diff --stat <base>...HEAD
-```
-
-Run the repository's required validation. Push only the branch you are publishing: the issue branch,
-or one layer branch of a stack. Draft a PR using the local pull request template and include:
-
-- linked issue (`Closes #N` only for complete resolution);
-- delivered behavior and its value, not a file-by-file change log;
-- meaningful deviations from the linked issue or accepted design, without retelling either;
-- each validation command and its result on one short line, including failures, linking lengthy output;
-- relevant risks, limitations and unverified behavior; screenshots when they prove a claim.
-
-Aim for one screen, not a word quota. Link the issue for intent and scope, and evidence for detail.
-Keep information that changes a review or merge decision; omit empty sections and boilerplate
-unless the repository requires them. Open it without showing it first when
-[routine delivery](../_shared/github-workflow.md#routine-delivery) covers the task or the request
-authorized it (`push it`, `create the PR`): commit, push, and open it without another question.
-Otherwise show the final title, body, base, and head before `gh pr create`. Prefer `--body-file`.
-
-## Inspect a pull request
-
-```bash
-gh pr view <number> --json number,title,body,state,isDraft,author,baseRefName,headRefName,mergeable,reviewDecision,statusCheckRollup,closingIssuesReferences,url
-gh pr diff <number> --name-only
-gh pr checks <number>
-```
-
-Read linked issue context and repository instructions. Do not trust the PR description as proof
-that code or tests are correct.
+Under [routine delivery](../_shared/github-workflow.md#routine-delivery) or an explicit grant,
+open the ready PR without pausing. Otherwise show title, body, base and head and ask first.
 
 ## Stacked pull requests
 
-One pull request per issue is the default, and no consuming repository has used a stack yet. When a
-change is worth reading in several units, [stacked pull requests](references/stacked-pull-requests.md)
-has the layer branch naming, the operator steps on GitHub, the rules for changing a lower layer, and
-merge and cleanup. Include each layer in the review backlog under the shared policy's
-[review capacity](../_shared/github-workflow.md#review-capacity) rules, and
-`finish-issue --delete-branch` removes only the branch attached to the worktree.
+Default to one PR per issue. For separately reviewable layers use the
+[stack guide](references/stacked-pull-requests.md). Each layer counts in the review backlog.
+Review each against its own base with the stack map for context. Cleanup only handles the
+branch attached to the worktree.
 
 ## Independent review
 
-Create a detached, isolated review worktree. The reviewer runs in a named tab of a workspace this
-repository already has, so the review sits beside the work it reviews without a new workspace:
+Read the issue, accepted design, full diff, tests and checks. Don't rely on the PR description.
+Unless local rules override, run `node <absolute-helper> review-pr <number>` with
+`../../scripts/github-work.mjs` resolved from this skill. The reviewer gets a detached checkout
+and a named tab in an existing workspace. Never edit the author's checkout.
 
-```bash
-node /resolved/pi-clean/scripts/github-work.mjs review-pr <number> --reviewer claude
-```
-
-`claude` is the default reviewer and launches Claude Opus 5.5; `--reviewer codex` launches GPT-6 Sol
-under a `workspace-write` sandbox. Both instruct the reviewer not to spawn native subagents and pass
-their vendor's flag for it, so a reviewer that needs help asks for a second visible session.
-
-Review the full diff for correctness, regressions, security, error handling, maintainability,
-test quality, and issue acceptance criteria. Judge tests with the questions in
-[Test what earns its place](../agile-engineering/SKILL.md#test-what-earns-its-place): a request
-for a test names the failure it would catch, and a finding against a test names its concrete
-defect or cost, such as that it cannot fail, pins nothing depended on, or duplicates other evidence.
-Neither is a default finding. Check that the change completes the agreed behavior, including
-affected callers and configuration, without adding speculative capabilities. Check that the PR
-makes the value, deviations and unverified behavior clear without repeating the issue. A report
-that names tests but leaves its claimed outcome unverified needs that gap stated. Hypothetical
-future needs do not expand scope.
-For a pull request in a stack, that diff is the
-layer's own diff against its base branch, with the stack map for context, not the whole stack. Run focused validation when practical. Lead the report with the verdict and the decision it needs, then distinguish:
-
-- blocking findings with file/line evidence and a concrete failure mode;
-- non-blocking suggestions;
-- questions caused by missing context.
-
-The authoring agent must not be the sole independent reviewer. A review that has to judge a new or
-materially changed design direction follows [the shared design-ownership rule](../_shared/github-workflow.md#delegated-design-ownership):
-Opus reviews the design, and other reviewers flag unresolved design judgment rather than approving
-or redesigning it. Do not edit the author worktree. Do not publish comments, approval, or requested
-changes until authorized.
+The author cannot be the only reviewer. Opus judges new or materially revised design.
+Other reviewers check fidelity and flag unresolved design for Opus. Check correctness, failure
+paths, security, regressions, maintainability, [test value](../agile-engineering/SKILL.md#test-what-earns-its-place)
+and whether the change completes the supported contract without expanding it.
+Run focused validation where practical. Lead with the verdict and decision. Separate reachable
+blockers (file, line, failure and impact) from suggestions and open questions. State unverified
+claims. Don't publish reviews or comments, approve or merge without explicit authorization.
 
 ## Address feedback
 
-The author works in the original issue worktree. Re-read each finding, verify it independently,
-make focused changes, rerun relevant validation, and reply with evidence. Do not dismiss findings
-solely because checks pass.
+Verify findings independently in the original issue checkout. Green checks alone don't refute
+a finding. Make focused corrections, rerun relevant checks and report dispositions with evidence.
+For repeated reviews follow [review rounds](../interactive-agent-sessions/SKILL.md#review-rounds).
 
 ## Merge and cleanup
 
