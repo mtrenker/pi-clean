@@ -124,7 +124,10 @@ separate destructive action.
 
 ### Review capacity
 
-Require an independent reviewer. Count every waiting layer and flag a growing backlog, but don't
+Require an independent reviewer. For the opt-in Pi author trial, use an independent Claude
+Opus reviewer: Pi's model and tool policy come from personal settings.
+
+Count every waiting layer and flag a growing backlog, but don't
 invent a PR cap, block requested work on count alone or keep ready changes in draft. Respect
 explicit repository limits. One writer per checkout. Don't parallelize overlapping files or
 architecture boundaries.

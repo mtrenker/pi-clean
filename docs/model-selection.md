@@ -9,6 +9,15 @@ pinned model policy.
 Ownership recorded here is historical, not retroactive. Earlier documents keep the model that wrote
 them; from this revision on, the design-owner model is Claude Opus 5.5.
 
+## Catalog refresh, 2026-12-15
+
+Claude Opus 5.5 chose the same roles for #77. The installed Codex CLI 0.177.3 model catalog
+lists `gpt-6.2-sol` and `gpt-6.3-astra` with the efforts our profiles use. Both Sol profiles
+move together. Astra remains opt-in at medium, carried over without retuning. The September
+measurements below concern older models. They do not establish comparative quality, cost or
+account access for these revisions. See [launch controls](agent-launch-profiles.md#native-delegation)
+for the updated worker restrictions.
+
 ## Problem
 
 The pinned models had fallen a generation behind. `scripts/agent-profiles.mjs` named
@@ -21,11 +30,11 @@ at which effort, and which were assumed.
 ## Direction
 
 1. Refresh the existing pins in place. `claude-opus` names `claude-opus-5-5`; `codex-sol-write` and
-   `codex-sol-read` name `gpt-6-sol`. Profile IDs, agent routing, default efforts, sandbox and
-   permission settings, and the native-delegation controls do not change.
+   `codex-sol-read` name `gpt-6.2-sol`. Profile IDs, agent routing, default efforts, sandbox and
+   permission settings stay fixed. Codex now disables both generations of worker controls.
 2. Keep `claude-fable` on `claude-fable-5-1`. Fable stays the coordinator, reachable through
    `launch-command` only, and no helper command routes coding or design to it.
-3. Add exactly one opt-in Astra profile, `codex-astra-write`, on `gpt-6-astra`. It is reachable
+3. Add exactly one opt-in Astra profile, `codex-astra-write`, on `gpt-6.3-astra`. It is reachable
    through `launch-command` only, and it is not the default for anything.
 4. Record the evidence, its effort levels, and its limits here, so a later refresh argues with dated
    sources rather than with impressions.
@@ -140,7 +149,7 @@ Artificial Analysis, all figures at max effort unless the source states otherwis
 ### Known conflict: Codex `ultra` and native delegation
 
 OpenAI now documents `ultra` as "Maximum reasoning with automatic task delegation", which runs
-subagents. Every Codex profile here disables native delegation with `--disable multi_agent`, so
+subagents. Every Codex profile here requests both native delegation switches off, so
 launching a Codex profile at `ultra` either wastes the effort level or contradicts the policy,
 depending on which the CLI honours. Behaviour is unchanged in this revision: `ultra` remains a
 validated effort, because removing it is a control change rather than a model refresh. Do not select
@@ -152,16 +161,16 @@ No default promotion of Astra, Luna, Terra, or Sonnet. No automatic or adaptive 
 paid benchmark campaign or smoke run to prove account access. No new coordinator, and no change to
 the rule that Fable does not write code by default. No read-only Astra profile. No change to
 personal settings, external skills, effort ranges, sandbox and permission settings, delegation
-controls, or authorization boundaries.
+policy or authorization boundaries.
 
 ## Acceptance criteria
 
 1. `scripts/agent-profiles.mjs` is the only file naming a model ID for execution, and it names
-   `claude-opus-5-5`, `claude-fable-5-1`, `gpt-6-sol`, and `gpt-6-astra`.
+   `claude-opus-5-5`, `claude-fable-5-1`, `gpt-6.2-sol`, and `gpt-6.3-astra`.
 2. `AGENT_PROFILE_IDS`, `DEFAULT_ISSUE_AGENT`, `DEFAULT_REVIEWER`, every default effort, every
    execution value, and every `nativeDelegation` value are unchanged from the previous revision.
-3. `codex-astra-write` renders a command carrying `gpt-6-astra`, `model_reasoning_effort="medium"`,
-   `--disable multi_agent`, and `--sandbox workspace-write`, asserted by test at every supported
+3. `codex-astra-write` renders a command carrying `gpt-6.3-astra`, `model_reasoning_effort="medium"`,
+   both worker controls and `--sandbox workspace-write`, asserted by test at every supported
    effort, and no agent name resolves to it.
 4. Active guidance names Claude Opus 5.5 as the design owner. Documents recording an earlier design
    keep the model that owned them.

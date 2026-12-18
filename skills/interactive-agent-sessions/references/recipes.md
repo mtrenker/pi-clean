@@ -26,7 +26,7 @@ herdr pane rename "$NEW_PANE" 'Fable · review'
 herdr pane run "$NEW_PANE" "$LAUNCH"
 ```
 
-For an independent PR review, do not use the shared-checkout recipe. Run the helper with the requested reviewer so it creates the detached review worktree and places it as a named tab in this repository's workspace:
+Unless the repository explicitly requires a shared checkout, use a detached worktree for an independent PR review. Run the helper with the requested reviewer so it creates the detached review worktree and places it as a named tab in this repository's workspace:
 
 ```bash
 node "$WORK_HELPER" review-pr 42 --reviewer codex
@@ -81,7 +81,7 @@ herdr workspace focus "$WORKSPACE"
 Use the same issue-worktree setup when the work has parallel or long-running parts. Fable owns decomposition, assignment, synthesis, and final validation, but must not edit implementation files or assign coding to another Fable. It assigns design to Opus and coding to Opus or Codex.
 
 ```bash
-DELEGATION_PROMPT='Coordinate GitHub issue #123 as a bigger delegated task. Read the repository instructions and issue. You are the coordinator only: do not edit implementation files or perform coding yourself, and never spawn or assign another Fable instance for coding. Martin has not authorized Fable implementation. Decompose the work into bounded, non-overlapping subtasks and assign each to the vendor that fits it, using both Claude Opus 5.5 (`claude-opus`) and GPT-6 Sol (`codex-sol-write`) only where a second vendor adds independent review or complementary investigation. Assign every product, UX, interaction, visual, architecture, API, or data-model design decision exclusively to Opus and record its direction before dependent implementation. Assign coding only to `claude-opus` or `codex-sol-write`. Start every delegate with the repository helper command `github-work.mjs launch-command`; do not write a model or permission flag by hand, and do not spawn native subagents. Give each delegate a handoff block and require its completion block back before accepting the work. Read and follow the interactive-agent-sessions completion-ownership rule: arrange a full generated callback-handoff block before launch or actively wait and collect the result; only Martin can explicitly request takeover. Ending a turn to await your own workers is not completion of your assignment and must not spend your callback to your parent. Continue authorized work after verifying relevant evidence and answer questions already settled by the assignment. Follow up only for an identified gap or diagnosed cause; stop at the agreed outcome, real decisions or blockers, scope growth, or repeated failure without new evidence. Do not create an automatic reply, retry, or polling loop. Require a solution Martin can locate, trace, diagnose, recover, and change without an agent; abstractions must remove more complexity than they add and leave their contracts in the repository. Keep a single writer in this worktree and place every delegate that shares it in this Herdr workspace as a sibling pane or a named tab, never a second workspace; create a separate worktree and workspace only for a subtask that needs an isolated checkout. If repeated review findings expand scope or materially grow the diff, stop the patch loop and run the Opus convergence gate before more implementation. Inspect and synthesize delegated results, run final validation, then push the branch and open its pull request under the shared policy's routine delivery; delegates commit but do not push. Deliver one agreed increment at a time and stop after its pull request, unless Martin asked for the whole issue to be finished. Report in Result / Check / Your turn form with your own conclusions, not the workers' reports again. Do not merge, force-push, delete remote branches, or publish reviews.'
+DELEGATION_PROMPT='Coordinate GitHub issue #123 as a bigger delegated task. Read the repository instructions and issue. You are the coordinator only: do not edit implementation files or perform coding yourself, and never spawn or assign another Fable instance for coding. Martin has not authorized Fable implementation. Decompose the work into bounded, non-overlapping subtasks and assign each to the vendor that fits it, using both Opus (`claude-opus`) and Sol (`codex-sol-write`) only where a second vendor adds independent review or complementary investigation. Assign every product, UX, interaction, visual, architecture, API, or data-model design decision exclusively to Opus and record its direction before dependent implementation. Assign coding only to `claude-opus` or `codex-sol-write`. Start every delegate with the repository helper command `github-work.mjs launch-command`; do not write a model or permission flag by hand, and do not spawn native subagents. Give each delegate a handoff block and require its completion block back before accepting the work. Read and follow the interactive-agent-sessions completion-ownership rule: arrange a full generated callback-handoff block before launch or actively wait and collect the result; only Martin can explicitly request takeover. Ending a turn to await your own workers is not completion of your assignment and must not spend your callback to your parent. Continue authorized work after verifying relevant evidence and answer questions already settled by the assignment. Follow up only for an identified gap or diagnosed cause; stop at the agreed outcome, real decisions or blockers, scope growth, or repeated failure without new evidence. Do not create an automatic reply, retry, or polling loop. Require a solution Martin can locate, trace, diagnose, recover, and change without an agent; abstractions must remove more complexity than they add and leave their contracts in the repository. Keep a single writer in this worktree and place every delegate that shares it in this Herdr workspace as a sibling pane or a named tab, never a second workspace; create a separate worktree and workspace only for a subtask that needs an isolated checkout. If repeated review findings expand scope or materially grow the diff, stop the patch loop and run the Opus convergence gate before more implementation. Inspect and synthesize delegated results, run final validation, then push the branch and open its pull request under the shared policy's routine delivery; delegates commit but do not push. Deliver one agreed increment at a time and stop after its pull request, unless Martin asked for the whole issue to be finished. Report in Result / Check / Your turn form with your own conclusions, not the workers' reports again. Do not merge, force-push, delete remote branches, or publish reviews.'
 LAUNCH=$(node "$WORK_HELPER" launch-command --profile claude-fable --effort high --prompt "$DELEGATION_PROMPT")
 herdr pane run "$PANE" "$LAUNCH"
 herdr workspace focus "$WORKSPACE"
@@ -91,13 +91,19 @@ If the helper reports a reused workspace and omits a root pane ID, use the exter
 
 ## Waiting for a delegate
 
-`herdr wait` no longer exists. On Herdr 0.8.2 the lifecycle commands are:
+Once Herdr recognizes the launched agent, confirm activity, then wait for it to settle.
+Herdr 0.9.5 matches idle, done or blocked by default:
 
 ```bash
-herdr agent wait "$NEW_PANE" --until working --timeout 120000
-herdr agent wait "$NEW_PANE" --until idle --until done --until blocked --timeout 1800000
-herdr pane wait-output "$NEW_PANE" --match 'No findings' --timeout 60000
+herdr agent wait "$NEW_PANE" --until working --until blocked --timeout 120000
+herdr agent wait "$NEW_PANE" --timeout 1800000
 ```
+
+If startup is blocked, inspect it instead of continuing to wait. After settlement use
+`herdr agent read "$NEW_PANE" --source recent-unwrapped --lines 60`. Expand only if evidence
+is missing. For a follow-up to an idle agent, `herdr agent prompt "$NEW_PANE" "$PROMPT" --wait --timeout 1800000`
+checks activity and waits in one call. A stalled submission may have reached the agent:
+inspect before retrying.
 
 Observe `working` before calling a launch successful. Then accept `idle`, `done`, or `blocked` as
 settled, and read the pane: `done` is ephemeral, so a waiter that requires only `done` can hang after
