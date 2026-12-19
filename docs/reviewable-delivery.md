@@ -168,10 +168,6 @@ request. Agents waited for him between ordinary steps and asked again before pus
 merge, cleanup either stopped at `git branch -d` or could not be trusted. This amendment supersedes
 the publication half of #43 and the "show it and stop" pause from #53. The UI/UX checkpoints stay.
 
-**Current review practice.** Martin judges engineering direction, patterns and tradeoffs from
-the outcome and evidence. Agents implement changes and an independent reviewer reads the diff.
-Delivery and merge permissions are unchanged. See [Who decides what](../skills/agile-engineering/SKILL.md#who-decides-what).
-
 **Direction.** An assigned bounded task covers committing, pushing its own branch, opening a ready
 pull request after validation and any checkpoints, and updating that pull request within scope. The
 commits and the pull request show the increment. The agent pauses only at a listed stop condition:
@@ -227,6 +223,14 @@ main, and deletes the branch, as `AGENTS.md` says.
 close that session, unless it is `working` at the moment of the check, in which case the check
 refuses. The wait times out after 30 minutes and removes nothing. None of this has run in a live
 Herdr session; the tests use disposable Git repositories and a mocked Herdr.
+
+## Amendment: agents review the code
+
+Recorded 2026-12-19, following up on #53. Martin now judges engineering direction, patterns and
+tradeoffs from the outcome and evidence. A review that assumes he will catch implementation
+errors misses how the work gets done. Agents implement changes and an independent reviewer
+reads the full diff. Delivery and merge permissions are unchanged.
+See [Who decides what](../skills/agile-engineering/SKILL.md#who-decides-what).
 
 ## Tradeoffs
 
