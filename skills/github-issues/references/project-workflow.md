@@ -67,8 +67,8 @@ A Ready issue has:
 
 Keep work reviewable without a default PR-count cap:
 
-- one human implementation in progress;
 - one active agent issue by default;
+- if Martin also codes, at most one human implementation in progress;
 - flag a growing review backlog, including stack layers, without blocking requested work solely on PR count;
 - keep one writer per checkout; start another agent issue only when it is unblocked, has low expected file overlap, and remains independently reviewable;
 - respect explicitly configured repository limits.

@@ -34,7 +34,7 @@ The recommended minimum is:
 
 A Ready issue names its outcome, scope, non-goals, acceptance criteria, relationships, architecture constraints, and validation. `agent-ready` additionally means a cold agent can execute from a fresh worktree without reconstructing chat history or making unresolved product, architecture, visual, security, or migration decisions.
 
-Keep one human implementation and one active agent issue by default, with one writer per checkout. There is no default PR review cap: flag a growing review backlog, including stack layers, without blocking requested work solely on PR count. Respect explicitly configured repository limits. Start another agent issue only when it is unblocked, has low expected file overlap, and remains independently reviewable. Do not start parent outcomes, Inbox items, or Backlog items.
+Default to one active agent issue and one writer per checkout. If Martin also codes, keep that to one implementation at a time. There is no default PR review cap: flag a growing review backlog, including stack layers, without blocking requested work solely on PR count. Respect explicitly configured repository limits. Start another agent issue only when it is unblocked, has low expected file overlap, and remains independently reviewable. Do not start parent outcomes, Inbox items, or Backlog items.
 
 See [`skills/github-issues/references/project-workflow.md`](../skills/github-issues/references/project-workflow.md) for fields, views, automation, inspection commands, rollout, and web-UI limitations.
 

@@ -65,15 +65,17 @@ The `interactive-agent-sessions` skill defines the current version-verified non-
 
 ## GitHub issue and pull request workflow
 
-GitHub issues are the durable mental model for work. Each implementation uses one bounded issue, one managed worktree, one semantic Herdr workspace, and independent or human review. A review keeps its own detached checkout but lives in a tab of that workspace, so one issue stays in one place on screen. That worktree delivers one pull request, or a stack of layer pull requests when the change is worth reading in several units.
+GitHub issues are the durable mental model for work. Each implementation uses one bounded issue, one managed worktree, one semantic Herdr workspace, and independent review. A review keeps its own detached checkout but lives in a tab of that workspace, so one issue stays in one place on screen. That worktree delivers one pull request, or a stack of layer pull requests when the change is worth reading in several units.
 
-Agents stop for Martin's judgment at consequential UI/UX decisions and bring a running preview to the question, rather than presenting a finished surface at the end. An assigned task covers its commits, pushes, and ready pull request, where Martin reviews the code; merging stays a separate authorization, and saying "merged" lets the agent clean up once it has verified the work is preserved. See [Reviewable delivery](docs/reviewable-delivery.md).
+Martin sets engineering direction and decides consequential tradeoffs. Agents implement and independently review changes. They explain the impact of architectural choices and back performance claims with measurements.
+
+Agents stop for Martin's judgment at consequential UI/UX decisions and bring a running preview to the question, rather than presenting a finished surface at the end. An assigned task covers its commits, pushes, and ready pull request; merging stays a separate authorization, and saying "merged" lets the agent clean up once it has verified the work is preserved. See [Reviewable delivery](docs/reviewable-delivery.md).
 
 The package includes reusable skills. Pi loads them through the package manifest, and Claude Code
 loads the same directory as a plugin named `pi-clean` when `CLAUDE_CODE_PLUGIN_DIRS` in the personal
 settings names the checkout, so a skill shows up as `pi-clean:<name>` in every Claude session:
 
-- `agile-engineering` for scope, feedback and risk-based testing.
+- `agile-engineering` for engineering decisions, workload-specific implementation, feedback and risk-based testing.
 - `experience-design-quality` for emotionally fitting, distinctive, accessible experience design across product contexts.
 - `interactive-agent-sessions` for visible, focusable Claude, Codex, and Fable sessions with deterministic models, effort, permissions, prompts, and Herdr placement.
 - `github-issues` for Projects, issue hierarchy, dependencies, milestones, grooming, and human/agent readiness.

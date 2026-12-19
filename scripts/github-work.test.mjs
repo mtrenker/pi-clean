@@ -234,7 +234,10 @@ const ISSUE_TASK = "Work on GitHub issue #10 in owner/repo. Read the repository 
   + " bounded change; do not start another unless the issue or Martin asks you to finish the whole issue."
   + " Routine steps need no approval and no pause: commit each coherent step as you go, and investigate"
   + " and fix failing tests and checks yourself. When the increment is validated, push this branch and"
-  + " open its pull request ready for review, then stop; Martin reviews the code there. Ask before"
+  + " open its pull request ready for review, then stop."
+  + " Martin sets engineering direction. Explain changes to patterns or system boundaries and their"
+  + " tradeoffs without assuming he reads the diff. Choose implementations for the workload, including"
+  + " custom paths when they perform better. Back speed claims with representative measurements. Ask before"
   + " expanding scope, and stop to ask only at a checkpoint, an unresolved consequential decision, a"
   + " genuine blocker, or a stricter repository rule; if you cannot reach the remote, report the committed"
   + " branch and the pull request you would open. Do not merge, force-push, delete remote branches, or"
@@ -328,7 +331,9 @@ for (const [reviewer, expectedProfile, designMarker] of [
     assert.ok(command.startsWith(expectedProfile), `expected launch profile ${expectedProfile}`);
     assert.match(command, /maintainability against the supported contract/);
     assert.match(command, /A blocker needs a concrete failure path in a supported environment/);
-    assert.match(command, /Martin is one developer responsible for many projects/);
+    assert.match(command, /Check the agreed architecture and contracts/);
+    assert.match(command, /Can a fresh agent trace state/);
+    assert.match(command, /workload evidence and operational cost/);
     assert.match(command, /reasoning that exists only in an agent transcript/);
     assert.match(command, /review the diff of that layer against its own base branch/);
     assert.match(command, /Lead with Result \(a one-line verdict\), Check \(the file and line evidence behind it\), and Your turn \(the decision needed\)/);

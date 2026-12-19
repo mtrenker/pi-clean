@@ -25,6 +25,10 @@ out of telemetry. Never remove a dirty worktree or use `rm -rf` for worktree cle
 
 ## Delegated design ownership
 
+Martin sets engineering direction and decides consequential tradeoffs. Agents handle
+implementation and independent code review. Explain changes to shared patterns, system
+boundaries or contracts in terms of their effects, without assuming Martin reads the diff.
+
 Claude Opus 5.5 owns delegated product, UX, interaction, visual, architecture, API and data-model
 design. Give Opus the whole task or have it record the direction, tradeoffs, constraints and
 acceptance criteria in the issue, artifact or repository docs before dependent implementation.

@@ -11,7 +11,7 @@ repository before it merges.
 
 ## Problem
 
-Martin reviews most features as one large diff at the end. He wants three things: smaller review
+At the start of the trial, Martin reviewed most features as one large diff at the end. He wanted smaller review
 units without splitting one coherent feature across several issues, a stop for his judgment at
 consequential UI/UX decisions rather than at every change, and something running to look at whenever
 an agent asks him about an interface.
@@ -163,10 +163,14 @@ independent review, Opus design ownership, and authorization boundaries are unch
 
 ## Amendment: routine delivery and verified cleanup
 
-Recorded 2026-10-16 by Claude Opus 5.5 for issue #63. Martin reviews code in the pull request, not
-the terminal. Agents waited for him between ordinary steps and asked again before pushing. After a
+Recorded 2026-10-16 by Claude Opus 5.5 for issue #63. At the time, Martin reviewed code in the pull
+request. Agents waited for him between ordinary steps and asked again before pushing. After a
 merge, cleanup either stopped at `git branch -d` or could not be trusted. This amendment supersedes
 the publication half of #43 and the "show it and stop" pause from #53. The UI/UX checkpoints stay.
+
+**Current review practice.** Martin judges engineering direction, patterns and tradeoffs from
+the outcome and evidence. Agents implement changes and an independent reviewer reads the diff.
+Delivery and merge permissions are unchanged. See [Who decides what](../skills/agile-engineering/SKILL.md#who-decides-what).
 
 **Direction.** An assigned bounded task covers committing, pushing its own branch, opening a ready
 pull request after validation and any checkpoints, and updating that pull request within scope. The

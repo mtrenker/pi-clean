@@ -2,9 +2,9 @@
 name: agile-engineering
 description: >-
   Use when planning, implementing, testing, reviewing, or writing software issues
-  and docs. Build the smallest useful increment, get feedback early, and scale
-  rigor to real risk. Keep code, tests, plans, docs and issues as small as possible
-  and as complete as needed. Agile engineering, not Scrum or ceremonies.
+  and docs. Martin sets engineering direction. Agents implement and review.
+  Choose patterns and custom implementations for the workload, get feedback
+  early and scale rigor to risk.
 ---
 
 # Agile engineering
@@ -16,6 +16,31 @@ the agreed outcome. Incidental cleanup requires explicit [boyscout](../boyscout/
 Follow the [shared workflow](../_shared/github-workflow.md) for GitHub delivery, authorization,
 independent review and effective-target checks before database, service or shared-environment
 writes. Required checks still apply.
+
+## Who decides what
+
+Martin sets engineering direction. Bring him consequential changes to shared patterns, state
+ownership or caller contracts. Show the effect on a real user path, the tradeoff and your
+recommendation. Within an accepted pattern, make routine implementation decisions yourself.
+Respect [delegated design ownership](../_shared/github-workflow.md#delegated-design-ownership).
+
+Agents write, test and debug the code. An independent reviewer reads the full diff. Martin
+should be able to judge the result and redirect the work without reading it. Keep non-obvious
+decisions and invariants near the code they govern. A fresh agent should be able to trace a
+request, reproduce a failure, recover and verify a change without the original conversation.
+
+## Choose for the workload
+
+Start with what users do often, what must be fast and what must stay correct. Prefer a purpose-built
+path when it serves that workload better, even if a familiar framework takes less code. Keep an
+abstraction when it protects a contract or removes real complexity. Developer convenience alone
+doesn't justify extra work at runtime.
+
+When performance drives a decision, compare against a baseline on representative data. If the
+gain is still a hypothesis, say so and test the smallest useful slice. Include the cost of
+operating the result. For example, a precomputed view can make frequent reads cheap. Compare
+read latency and write cost. Ask Martin how stale the view may be if the contract leaves that
+open. Work out how to rebuild it without asking him to choose a cache library.
 
 ## Match effort to consequences
 
