@@ -10,7 +10,9 @@ directory.
 ## Engineering approach
 
 Follow [agile-engineering](skills/agile-engineering/SKILL.md) for plans, code, tests, docs,
-issues and reviews: the smallest useful increment, feedback early, rigor proportional to risk.
+issues and reviews. Martin sets engineering direction and decides consequential tradeoffs.
+Agents implement and independently review the smallest useful change. Judge technical choices
+by how they serve the workload. Scale rigor to risk and get feedback early.
 
 ## Prose
 

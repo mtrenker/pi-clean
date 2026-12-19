@@ -11,7 +11,7 @@ repository before it merges.
 
 ## Problem
 
-Martin reviews most features as one large diff at the end. He wants three things: smaller review
+At the start of the trial, Martin reviewed most features as one large diff at the end. He wanted smaller review
 units without splitting one coherent feature across several issues, a stop for his judgment at
 consequential UI/UX decisions rather than at every change, and something running to look at whenever
 an agent asks him about an interface.
@@ -163,8 +163,8 @@ independent review, Opus design ownership, and authorization boundaries are unch
 
 ## Amendment: routine delivery and verified cleanup
 
-Recorded 2026-10-16 by Claude Opus 5.5 for issue #63. Martin reviews code in the pull request, not
-the terminal. Agents waited for him between ordinary steps and asked again before pushing. After a
+Recorded 2026-10-16 by Claude Opus 5.5 for issue #63. At the time, Martin reviewed code in the pull
+request. Agents waited for him between ordinary steps and asked again before pushing. After a
 merge, cleanup either stopped at `git branch -d` or could not be trusted. This amendment supersedes
 the publication half of #43 and the "show it and stop" pause from #53. The UI/UX checkpoints stay.
 
@@ -223,6 +223,14 @@ main, and deletes the branch, as `AGENTS.md` says.
 close that session, unless it is `working` at the moment of the check, in which case the check
 refuses. The wait times out after 30 minutes and removes nothing. None of this has run in a live
 Herdr session; the tests use disposable Git repositories and a mocked Herdr.
+
+## Amendment: agents review the code
+
+Recorded 2026-12-19, following up on #53. Martin now judges engineering direction, patterns and
+tradeoffs from the outcome and evidence. A review that assumes he will catch implementation
+errors misses how the work gets done. Agents implement changes and an independent reviewer
+reads the full diff. Delivery and merge permissions are unchanged.
+See [Who decides what](../skills/agile-engineering/SKILL.md#who-decides-what).
 
 ## Tradeoffs
 

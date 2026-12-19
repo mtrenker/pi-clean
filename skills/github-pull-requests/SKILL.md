@@ -14,7 +14,8 @@ previews and isolation. Respect repository exceptions, including shared-checkout
 Check branch, status, commits and diff against the intended base, including `git diff --check`.
 Run required validation. Push only the issue or layer branch. Use the repository template and
 prefer `--body-file`. Lead with what changed for the user. Link the issue: `Closes #N` only for
-full resolution, otherwise `Refs #N`. Include meaningful deviations, checks and results (including
+full resolution, otherwise `Refs #N`. Explain any change to the architecture and its tradeoff
+without a code walkthrough. Include meaningful deviations, checks and results (including
 failures), limitations and preview evidence. Aim for one screen. Avoid repeating the issue.
 
 Under [routine delivery](../_shared/github-workflow.md#routine-delivery) or an explicit grant,
@@ -36,7 +37,8 @@ and a named tab in an existing workspace. Never edit the author's checkout.
 
 The author cannot be the only reviewer. Opus judges new or materially revised design.
 Other reviewers check fidelity and flag unresolved design for Opus. Check correctness, failure
-paths, security, regressions, maintainability, [test value](../agile-engineering/SKILL.md#test-what-earns-its-place)
+paths, security, regressions, [workload tradeoffs](../agile-engineering/SKILL.md#choose-for-the-workload),
+[maintainability](../agile-engineering/SKILL.md#who-decides-what), [test value](../agile-engineering/SKILL.md#test-what-earns-its-place)
 and whether the change completes the supported contract without expanding it.
 Run focused validation where practical. Lead with the verdict and decision. Separate reachable
 blockers (file, line, failure and impact) from suggestions and open questions. State unverified

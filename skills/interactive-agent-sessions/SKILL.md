@@ -72,17 +72,17 @@ before reporting. Publish nothing without explicit authorization.
 
 ## Review quality and convergence
 
-A review protects the supported product and keeps the code operable by one human. It is not an invitation to make every theoretical state part of the product contract.
-
-Check whether Martin can trace and operate the result without an agent: entry points, state,
-invariants, failures, recovery and tradeoffs. Name concrete costs or reachable risks, not style
-preferences. Apply [test judgment](../agile-engineering/SKILL.md#test-what-earns-its-place).
+Read the full diff. Check the agreed architecture and supported behavior. Can a fresh agent
+trace state, verify invariants, diagnose failures and recover without the original chat?
+Judge [implementation choices](../agile-engineering/SKILL.md#choose-for-the-workload) by their
+concrete costs and risks. Apply [test judgment](../agile-engineering/SKILL.md#test-what-earns-its-place).
+Lead with the impact on the product. Keep the decision clear and link the file and line evidence.
 
 ### Review rounds
 
 Use a convergent review loop:
 
-1. **Initial review:** inspect the complete change broadly against the issue, supported environments, durable design, and operator continuity requirements.
+1. **Initial review:** inspect the complete change broadly against the issue, supported environments, durable design, and recovery requirements.
 2. **Author response:** the author verifies each finding independently, records confirmed, rejected, and design-dependent dispositions, then makes bounded corrections. Do not patch a finding merely because a reviewer stated it.
 3. **First re-review:** verify the dispositions and corrections, then inspect the changed areas for regressions. Report a new blocker only with a concrete reachable path and say whether the original change or the correction introduced or exposed it.
 4. **Convergence gate:** if the re-review finds material new blockers, the diff grows materially, or fixes keep expanding the failure model, stop the patch loop before another implementation round. Assign a read-only convergence pass to Opus. It must produce a durable supported contract, reachable failure model, explicit non-goals, accepted risks, finding dispositions, simplification opportunities, and a bounded stop condition.
