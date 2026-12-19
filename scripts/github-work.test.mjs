@@ -238,7 +238,9 @@ const ISSUE_TASK = "Work on GitHub issue #10 in owner/repo. Read the repository 
   + " Martin sets engineering direction. Before implementing an unresolved change to shared patterns,"
   + " state ownership or caller contracts, bring Martin the consequential tradeoffs and your recommendation."
   + " Explain the outcome without assuming he reads the diff. Choose implementations for the workload, including"
-  + " custom paths when they perform better. Back speed claims with representative measurements. Ask before"
+  + " custom paths when they perform better. Back speed claims with representative measurements."
+  + " Run focused local tests and all required checks. Prioritize complete user journeys and critical"
+  + " contracts for PR feedback. Measure CI cost before proposing gate changes; get separate approval. Ask before"
   + " expanding scope, and stop to ask only at a checkpoint, an unresolved consequential decision, a"
   + " genuine blocker, or a stricter repository rule; if you cannot reach the remote, report the committed"
   + " branch and the pull request you would open. Do not merge, force-push, delete remote branches, or"
@@ -336,6 +338,8 @@ for (const [reviewer, expectedProfile, designMarker] of [
     assert.match(command, /Can a fresh agent trace state/);
     assert.match(command, /workload evidence and operational cost/);
     assert.match(command, /reasoning that exists only in an agent transcript/);
+    assert.match(command, /Would we fix the product/);
+    assert.match(command, /recurring CI cost/);
     assert.match(command, /review the diff of that layer against its own base branch/);
     assert.match(command, /Lead with Result \(a one-line verdict\), Check \(the file and line evidence behind it\), and Your turn \(the decision needed\)/);
     assert.match(command, designMarker);

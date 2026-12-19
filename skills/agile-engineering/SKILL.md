@@ -51,9 +51,10 @@ Check those paths and record recovery steps when undoing the change is hard.
 
 ## Test what earns its place
 
-- Choose checks by changed behavior and credible failure, not a coverage quota.
-  Be able to say what regression or risk each new test catches; no separate test
-  justification document is needed.
+**Would we fix the product if this really happened?** Start with that question before
+writing a test or repairing a broken one. Name the failure it catches. No coverage quota
+or separate justification document is needed.
+
 - For durable bug fixes, add a focused regression test. Cover the important user
   path and meaningful failure boundaries, rather than every helper or permutation.
 - Prefer the cheapest reliable evidence: a focused unit test, integration check
@@ -80,13 +81,32 @@ Before adding, keeping or asking for a test, ask:
 - **Would sharpening an existing test do?** Prefer a sharper assertion, or a case
   for a distinct failure mechanism, over more inputs of the same kind.
 
-No new test, a sharper existing assertion, and removing a test whose failure
-another test still catches are normal outcomes. When changed behavior gets no new
-test, name the existing evidence in the pull request's validation notes. Reviewers
-ask the same questions: a request for a test names the failure it would catch, and
-a finding against a test names its concrete defect or cost, such as that it cannot
-fail, pins nothing depended on, or duplicates other evidence. Neither is a default
-finding.
+Delete obsolete or duplicate checks within scope. A retired screen can still have the only test
+that catches a lost draft. Prove the replacement catches that failure before removing the old
+check. Investigate flaky first attempts even when a retry passes.
+
+When changed behavior gets no new test, name the existing evidence in the PR. Reviewers
+ask the same questions. A test request names the failure it would catch. A finding against
+a test names a concrete defect or cost. Neither is automatic.
+
+### Decide when to run it
+
+A useful test need not run on every push. Follow the repository's required checks.
+
+- **Local development:** Run focused unit, component and integration checks as you work.
+  Keep useful tests in Git and report the relevant results in the PR.
+- **Pull requests:** Prioritize complete user journeys and critical contracts. Tell one story
+  per journey, with named steps. Combine actions when one creates the state the next needs.
+  Split distinct failures or roles. Before merging a boundary change, test it where it can
+  fail: a mocked browser response cannot prove server authorization or durable storage.
+- **Release:** Exercise the integrated system with real services and storage in an isolated
+  environment. Cover the wider range of supported devices and configurations.
+
+Treat feedback time as a recurring cost. Start with CI history, including setup and retries.
+Get authorization before triggering extra runs. Compare the proposed checks with the current
+ones on the same revision. Show which failures the shorter run still catches and what it
+omits. Keep time budgets specific to the repository. Changing required checks needs separate
+approval.
 
 ## Write for the person who must act
 
