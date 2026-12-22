@@ -220,7 +220,7 @@ test("managed start creates a native Herdr issue worktree and launches in its ro
   ]);
   const launch = findCommand(log, "herdr", ["pane", "run", "p-create"]);
   assert.ok(launch);
-  assert.match(launchedAgentCommand(launch), /required Claude Opus 5\.5 handoff/);
+  assert.match(launchedAgentCommand(launch), /required Claude Opus 5\.6 handoff/);
   assert.equal(log.some((entry) => entry.program === "git" && entry.args.includes("add")), false);
 
   const telemetry = (await readFile(fixture.telemetryPath, "utf8")).trim().split("\n").map(JSON.parse);
@@ -255,11 +255,11 @@ const ISSUE_TASK = "Work on GitHub issue #10 in owner/repo. Read the repository 
   + " while you wait. Accepting a design lets you keep implementing in that direction and on to the pull"
   + " request without asking again; it never overrides a repository rule that requires approval before"
   + " committing or pushing.";
-const OPUS_DESIGN_SUFFIX = " As Claude Opus 5.5, own and document any unresolved product, UX, interaction,"
+const OPUS_DESIGN_SUFFIX = " As Claude Opus 5.6, own and document any unresolved product, UX, interaction,"
   + " visual, architecture, API, or data-model design before implementing it.";
 const WORKER_DESIGN_SUFFIX = " Do not originate or materially change unresolved product, UX, interaction,"
   + " visual, architecture, API, or data-model design. If such design is required and is not already"
-  + " approved, stop and report the required Claude Opus 5.5 handoff.";
+  + " approved, stop and report the required Claude Opus 5.6 handoff.";
 
 for (const [agent, profile, designSuffix] of [
   ["claude", "claude-opus", OPUS_DESIGN_SUFFIX],
@@ -310,13 +310,13 @@ function repoWorkspace(overrides = {}) {
 for (const [reviewer, expectedProfile, designMarker] of [
   [
     "claude",
-    "claude --model claude-opus-5-5 --effort high --disallowed-tools Agent,Workflow --permission-mode bypassPermissions -- ",
-    /As Claude Opus 5\.5, evaluate any new or materially changed/,
+    "claude --model claude-opus-5-6 --effort high --disallowed-tools Agent,Workflow --permission-mode bypassPermissions -- ",
+    /As Claude Opus 5\.6, evaluate any new or materially changed/,
   ],
   [
     "codex",
     "codex --model gpt-6.2-sol -c 'model_reasoning_effort=\"high\"' --disable multi_agent --disable multi_agent_v2 --ask-for-approval never --sandbox workspace-write -- ",
-    /flag those for Claude Opus 5\.5/,
+    /flag those for Claude Opus 5\.6/,
   ],
 ]) {
   test(`managed ${reviewer} PR reviewers use the exact non-prompting profile and maintainability contract`, async (t) => {
@@ -858,7 +858,7 @@ test("profiles reports the pinned models, defaults, and verified CLI versions", 
   assert.equal(listed.defaults.issueAgent, "claude");
   assert.equal(listed.defaults.reviewer, "claude");
   const model = (id) => listed.profiles.find((profile) => profile.id === id).model;
-  assert.equal(model("claude-opus"), "claude-opus-5-5");
+  assert.equal(model("claude-opus"), "claude-opus-5-6");
   assert.equal(model("claude-fable"), "claude-fable-5-1");
   assert.equal(model("codex-sol-write"), "gpt-6.2-sol");
   assert.equal(model("codex-sol-read"), "gpt-6.2-sol");
@@ -914,7 +914,7 @@ test("generated commands parse into the intended argv under a real shell", async
   const prompt = "-h Review only: PR #42's diff. Don't merge.";
   const task = `${prompt} ${DELEGATION_BOUNDARY}`;
   const expected = {
-    "claude-opus": ["--model", "claude-opus-5-5", "--effort", "high", "--disallowed-tools", "Agent,Workflow",
+    "claude-opus": ["--model", "claude-opus-5-6", "--effort", "high", "--disallowed-tools", "Agent,Workflow",
       "--permission-mode", "bypassPermissions", "--", task],
     "codex-sol-read": ["--model", "gpt-6.2-sol", "-c", 'model_reasoning_effort="medium"', "--disable", "multi_agent", "--disable", "multi_agent_v2",
       "--ask-for-approval", "never", "--sandbox", "read-only", "--", task],

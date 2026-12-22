@@ -29,7 +29,7 @@ Martin sets engineering direction and decides consequential tradeoffs. Agents ha
 implementation and independent code review. Explain changes to shared patterns, system
 boundaries or contracts in terms of their effects, without assuming Martin reads the diff.
 
-Claude Opus 5.5 owns delegated product, UX, interaction, visual, architecture, API and data-model
+Claude Opus 5.6 owns delegated product, UX, interaction, visual, architecture, API and data-model
 design. Give Opus the whole task or have it record the direction, tradeoffs, constraints and
 acceptance criteria in the issue, artifact or repository docs before dependent implementation.
 Make that record an explicit dependency. Never assign Codex a combined design and build task.

@@ -95,8 +95,8 @@ Placement follows the checkout, not the agent. One worktree has exactly one sema
 Keep one writer at a time in a shared worktree. Read-only delegates may run alongside the writer, and a writing delegate takes that role exclusively while the coordinator stops editing. Concurrent writers require separate worktrees.
 
 Any delegated work that establishes or materially changes product, UX, interaction, visual,
-architecture, API, or data-model direction must assign that design to Claude Opus 5.5
-(`claude-opus-5-5`). Fable may coordinate, but it must not edit implementation files or delegate
+architecture, API, or data-model direction must assign that design to Claude Opus 5.6
+(`claude-opus-5-6`). Fable may coordinate, but it must not edit implementation files or delegate
 coding to another Fable instance unless Martin explicitly requests Fable implementation for that
 specific task. Use Opus or Codex as coding workers. Pi and Codex may investigate constraints,
 implement the durable Opus direction, and validate it. If implementation reveals a material design
@@ -125,7 +125,7 @@ From any checkout of the target repository, while running inside Herdr:
 node /path/to/pi-clean/scripts/github-work.mjs start-issue 123
 ```
 
-Supported agents are `claude`, `codex`, `pi`, and `none`. The default is `claude`, which pins Opus 5.5 at
+Supported agents are `claude`, `codex`, `pi`, and `none`. The default is `claude`, which pins Opus 5.6 at
 effort `high`; `pi` remains available but takes its model, effort, and tool policy from personal
 settings, so its runs are not reproducible from this repository. Inside Herdr,
 issue-author checkouts use Herdr's linked-worktree API even with `--agent none`. Outside Herdr,
