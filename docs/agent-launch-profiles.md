@@ -36,7 +36,7 @@ A recipe that hand-writes `claude --model ...` is a defect, not a shortcut.
 
 | Profile | Program | Model | Default effort | Execution | Native delegation |
 | --- | --- | --- | --- | --- | --- |
-| `claude-opus` | `claude` | `claude-opus-5-5` | `high` | `--permission-mode bypassPermissions` | disabled |
+| `claude-opus` | `claude` | `claude-opus-5-6` | `high` | `--permission-mode bypassPermissions` | disabled |
 | `claude-fable` | `claude` | `claude-fable-5-1` | `high` | `--permission-mode bypassPermissions` | disabled |
 | `codex-sol-write` | `codex` | `gpt-6.2-sol` | `high` | `--ask-for-approval never --sandbox workspace-write` | disabled |
 | `codex-sol-read` | `codex` | `gpt-6.2-sol` | `medium` | `--ask-for-approval never --sandbox read-only` | disabled |
@@ -151,7 +151,9 @@ was present on 2026-12-15. Discovery does not guarantee a model loads the right 
 
 ## Compatibility assumptions
 
-- Claude Code 2.1.346, Codex CLI 0.177.3, Herdr 0.9.5, `HERDR_ENV=1`, and Herdr 0.7.3 or newer for
+- Claude Code 2.1.354 or newer for Opus 5.6 (see [model selection](model-selection.md)).
+  The `verifiedClis` snapshot predates this model change.
+- Codex CLI 0.177.3, Herdr 0.9.5, `HERDR_ENV=1`, and Herdr 0.7.3 or newer for
   the native worktree API.
 - Herdr lifecycle commands used by recipes: `herdr pane current`, `pane split`, `pane rename`,
   `pane run`, `tab create`, `agent wait`, `agent read`, `agent prompt`. `herdr wait` no longer exists.

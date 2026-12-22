@@ -54,7 +54,7 @@ and reviews.
 ## Delegation and design ownership
 
 [Delegated design ownership](skills/_shared/github-workflow.md#delegated-design-ownership) in the
-shared workflow policy is the rule, in full: Claude Opus 5.5 owns any delegated design, Opus or
+shared workflow policy is the rule, in full: Claude Opus 5.6 owns any delegated design, Opus or
 Codex do the coding, and Fable coordinates without editing implementation files unless Martin
 explicitly asks for Fable implementation on that task. Follow it from there rather than from a
 paraphrase.

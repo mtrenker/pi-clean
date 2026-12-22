@@ -7,7 +7,25 @@ this document decides only which model each profile names and states the revisio
 pinned model policy.
 
 Ownership recorded here is historical, not retroactive. Earlier documents keep the model that wrote
-them; from this revision on, the design-owner model is Claude Opus 5.5.
+them. Claude Opus 5.6 now owns delegated design.
+
+## Opus refresh, 2026-12-22
+
+Martin chose Opus 5.6 for the existing `claude-opus` profile. It remains the default issue author
+and reviewer at `high` effort. No other profile or routing changes.
+
+Sources checked 2026-12-22:
+
+- [Claude Code model configuration](https://code.claude.com/docs/en/model-config) calls for
+  version 2.1.354 or later. The installed 2.1.355 exposes the launch flags we use. Checking the
+  rendered command does not verify account access or a live session.
+- [Anthropic's release results](https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6)
+  show 56% on FrontierCode 2.0 at `medium`, up from 31% for Opus 5.5 at the same setting.
+  That comparison does not measure our tasks at `high`.
+- [Migration from Opus 5.5](https://platform.claude.com/docs/en/models/opus-5-6/migration-guide):
+  per-token prices and effort options are unchanged. The API now requires 30-day retention
+  unless the organization qualifies for zero retention. Check eligibility before using the
+  model on work that requires zero retention.
 
 ## Catalog refresh, 2026-12-15
 
@@ -29,7 +47,7 @@ at which effort, and which were assumed.
 
 ## Direction
 
-1. Refresh the existing pins in place. `claude-opus` names `claude-opus-5-5`; `codex-sol-write` and
+1. Refresh the existing pins in place. `claude-opus` names `claude-opus-5-6`; `codex-sol-write` and
    `codex-sol-read` name `gpt-6.2-sol`. Profile IDs, agent routing, default efforts, sandbox and
    permission settings stay fixed. Codex now disables both generations of worker controls.
 2. Keep `claude-fable` on `claude-fable-5-1`. Fable stays the coordinator, reachable through
@@ -76,7 +94,7 @@ assertion, and it keeps the single-source rule intact.
 Astra is an escalation for a task Sol has already failed or is plainly unsuited to, chosen per
 launch with `--profile codex-astra-write`. It is not a capability tier the repository defaults into.
 
-### Why Opus 5.5 is a straight replacement
+### September 2026: why Opus 5.5 replaced Opus 5
 
 Anthropic's models overview tells readers to start with Claude Opus 5.5 for most workloads, and
 lists it at $4/$20 per 1M input/output tokens with a 1M-token context window. The comparison with
@@ -166,13 +184,13 @@ policy or authorization boundaries.
 ## Acceptance criteria
 
 1. `scripts/agent-profiles.mjs` is the only file naming a model ID for execution, and it names
-   `claude-opus-5-5`, `claude-fable-5-1`, `gpt-6.2-sol`, and `gpt-6.3-astra`.
+   `claude-opus-5-6`, `claude-fable-5-1`, `gpt-6.2-sol`, and `gpt-6.3-astra`.
 2. `AGENT_PROFILE_IDS`, `DEFAULT_ISSUE_AGENT`, `DEFAULT_REVIEWER`, every default effort, every
    execution value, and every `nativeDelegation` value are unchanged from the previous revision.
 3. `codex-astra-write` renders a command carrying `gpt-6.3-astra`, `model_reasoning_effort="medium"`,
    both worker controls and `--sandbox workspace-write`, asserted by test at every supported
    effort, and no agent name resolves to it.
-4. Active guidance names Claude Opus 5.5 as the design owner. Documents recording an earlier design
+4. Active guidance names Claude Opus 5.6 as the design owner. Documents recording an earlier design
    keep the model that owned them.
 5. This document cites each source with its fetch date and separates measured results from what they
    do not establish, including unverified account access and end-to-end behaviour.

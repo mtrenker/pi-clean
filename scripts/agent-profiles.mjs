@@ -28,7 +28,7 @@ export const VERIFIED_CLIS = {
 export const AGENT_PROFILES = {
   "claude-opus": {
     program: "claude",
-    model: "claude-opus-5-5",
+    model: "claude-opus-5-6",
     efforts: CLAUDE_EFFORTS,
     defaultEffort: "high",
     execution: "bypassPermissions",
