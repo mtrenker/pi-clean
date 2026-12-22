@@ -65,14 +65,14 @@ export async function compactOrchestrator(event: CompactEventLike, deps: Compact
   const entries = event.branchEntries as readonly EntryLike[];
   const { firstKeptEntryId, tokensBefore } = event.preparation;
   const previous = previousLedger(entries);
-  const base = { entries, firstKeptEntryId, reason: event.reason, sessionFile: deps.sessionFile, now: deps.now?.() };
+  const base = { entries, reason: event.reason, sessionFile: deps.sessionFile, now: deps.now?.() };
   try {
     if (!deps.model) throw new SummaryError("no model is selected");
     const prompt = summaryRequest({
       conversation: deps.serialize([...event.preparation.messagesToSummarize, ...event.preparation.turnPrefixMessages]),
       previous,
-      messages: martinMessages(entries, firstKeptEntryId),
-      assignments: scanAssignments(entries),
+      messages: martinMessages(entries),
+      scan: scanAssignments(entries),
       focus: event.customInstructions,
     });
     const reply = await deps.complete(deps.model, prompt, {
@@ -83,9 +83,10 @@ export async function compactOrchestrator(event: CompactEventLike, deps: Compact
     if (reply.stopReason === "error" || reply.stopReason === "aborted") {
       throw new SummaryError(reply.errorMessage || `the model call ended with ${reply.stopReason}`);
     }
+    if (reply.stopReason === "length") throw new SummaryError("the model's reply was cut off at its output limit");
     const text = (reply.content ?? []).filter(block => block.type === "text").map(block => block.text ?? "").join("\n");
     const data = parseLedger(text);
-    if (!data) throw new SummaryError("the model did not return a usable ledger");
+    if (!data) throw new SummaryError("the model did not return a complete ledger");
     const built = buildLedger({ ...base, data });
     return { compaction: { summary: built.summary, firstKeptEntryId, tokensBefore, usage: reply.usage, details: built.details } };
   } catch (error) {

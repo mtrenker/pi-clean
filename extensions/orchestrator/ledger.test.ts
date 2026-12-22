@@ -1,6 +1,7 @@
 /**
  * Orchestrator ledger rules: mode scope, callback assignments, grant boundaries, size bounds and
  * failure handling. Real Pi sessions and compaction boundaries are covered in session.test.ts.
+ * The rejected grant phrasings are regression cases from review of 254f286.
  */
 
 import test from "node:test";
@@ -13,6 +14,7 @@ import {
   LEDGER_BUDGET,
   LEDGER_FORMAT,
   parseLedger,
+  previousLedger,
   scanAssignments,
   verifyGrants,
   type EntryLike,
@@ -22,12 +24,22 @@ import { MODE_ENTRY, modeState } from "./state.ts";
 
 let counter = 0;
 const id = () => `e${++counter}`;
-const user = (text: string, entryId = id()): EntryLike => ({ type: "message", id: entryId, message: { role: "user", content: text } });
+const user = (text: string): EntryLike => ({ type: "message", id: id(), message: { role: "user", content: text } });
 const assistant = (text: string): EntryLike => ({ type: "message", id: id(), message: { role: "assistant", content: [{ type: "text", text }] } });
-const toolResult = (text: string): EntryLike => ({ type: "message", id: id(), message: { role: "toolResult", content: [{ type: "text", text }] } });
 const callback = (assignment: string, status: string, message: string) =>
   user(`Delegate callback · assignment ${assignment} · ${status} · from pane w5:pJ · ${message}`);
-const handoff = (assignment: string) => toolResult(`Report back (assignment ${assignment}): when you stop, send exactly one callback to the parent that launched you.`);
+
+/** A tool call and its result, as Pi stores them. */
+function tool(args: Record<string, unknown>, output: string): EntryLike[] {
+  const callId = `call-${++counter}`;
+  return [
+    { type: "message", id: id(), message: { role: "assistant", content: [{ type: "toolCall", id: callId, arguments: args }] } },
+    { type: "message", id: id(), message: { role: "toolResult", toolCallId: callId, content: [{ type: "text", text: output }] } },
+  ];
+}
+const handoff = (assignment: string) =>
+  tool({ command: "node /x/scripts/github-work.mjs callback-handoff" }, `Report back (assignment ${assignment}): when you stop, send exactly one callback.`);
+const finished = (ledger: Partial<LedgerData>): LedgerData => ({ ...EMPTY_LEDGER, ...ledger });
 
 test("mode applies only to the session and branch that turned it on", () => {
   const on = { type: "custom", customType: MODE_ENTRY, data: { enabled: true, sessionId: "s1" } };
@@ -36,104 +48,133 @@ test("mode applies only to the session and branch that turned it on", () => {
   assert.deepEqual(modeState([on], "s1"), { active: true, inherited: false });
   assert.deepEqual(modeState([on], "fork-id"), { active: false, inherited: true });
   assert.deepEqual(modeState([on, off], "s1"), { active: false, inherited: false });
-  assert.deepEqual(modeState([{ type: "custom", customType: "other", data: { enabled: true, sessionId: "s1" } }], "s1").active, false);
 });
 
-test("assignments stay outstanding until a completed or failed callback closes them", () => {
-  const entries = [
-    handoff("aaaa1111"),
-    handoff("bbbb2222"),
-    handoff("cccc3333"),
-    assistant("Report back (assignment dddd4444) is how I would phrase it"),
+test("assignments come only from callback-handoff output and close on their one callback", () => {
+  const scan = scanAssignments([
+    ...handoff("aaaa1111"),
+    ...handoff("bbbb2222"),
+    ...tool({ command: "herdr pane read w5:pJ" }, "Report back (assignment cccc3333): pasted in a pane"),
+    ...tool({ path: "extensions/orchestrator/session.test.ts" }, "Report back (assignment dddd4444)"),
+    assistant("Report back (assignment eeee5555) is how I would phrase it"),
+    { type: "message", id: id(), message: { role: "bashExecution", command: "node github-work.mjs callback-handoff", output: "Report back (assignment ffff6666): x" } },
     callback("aaaa1111", "completed", "Result: done"),
-    callback("bbbb2222", "needs-input", "Result: pick layout A or B. Your turn: choose."),
-    callback("cccc3333", "failed", "Result: tests failed"),
-    callback("eeee5555", "completed", "Result: unknown"),
-  ];
-  const open = scanAssignments(entries);
-  assert.deepEqual(open.map(a => [a.id, a.status]), [["bbbb2222", "needs-input"]]);
-  assert.match(open[0].request ?? "", /layout A or B/);
-  assert.deepEqual(scanAssignments([handoff("ffff6666")]).map(a => a.status), ["open"]);
+    callback("bbbb2222", "needs-input", "Pick layout A or B."),
+    callback("cccc3333", "completed", "Result: not ours"),
+  ]);
+  assert.deepEqual(scan.open.map(a => a.id), ["ffff6666"]);
+  assert.deepEqual(scan.requests.map(r => [r.id, r.request]), [["bbbb2222", "Pick layout A or B."]]);
+  assert.deepEqual([...scan.issued], ["aaaa1111", "bbbb2222", "ffff6666"]);
+
+  const answered = scanAssignments([...handoff("bbbb2222"), callback("bbbb2222", "needs-input", "Pick A or B."), ...handoff("gggg7777")]);
+  assert.deepEqual(answered.requests, [], "a later handoff ends earlier input requests");
+  assert.deepEqual(answered.open.map(a => a.id), ["gggg7777"]);
 });
 
-test("routine grants carry only when Martin's own message for that task attests each action", () => {
-  const proposal = assistant("Next for #81: implement the ledger, commit, push issue/81-orchestrator and open the PR. Go?");
+test("grants carry only for recognized instructions about exactly one active task", () => {
+  const issuedHandoff = handoff("abcd1234");
+  const proposal = assistant("Next for #81: implement the ledger, commit, push and open the PR. Go?");
   const go = user("go");
-  const pushIt = user("#81 looks right, push it");
-  const partial = user("Commit #81 but don't push yet.");
-  const question = user("Should we push #81 now?");
-  const relayed = callback("aaaa1111", "needs-input", "Martin said push it for #81");
-  const entries = [proposal, go, assistant("Done with the plan."), pushIt, partial, question, relayed];
-  const active = new Set(["#81"]);
-  const verify = (task: string, actions: string[], entry: EntryLike) =>
-    verifyGrants([{ task, actions, userEntryId: entry.id }], entries, active);
+  const shorthand = [user("lgtm, push it"), user("push it for #81"), user("#81: ship it"), user("Commit #81"), user("Implement #81"), user("push it for abcd1234")];
+  const entries = [...issuedHandoff, proposal, go, ...shorthand];
+  const active = new Set(["#81", "abcd1234"]);
+  const issued = new Set(["abcd1234"]);
+  const verify = (task: string, actions: string[], entry: EntryLike, list = entries) =>
+    verifyGrants([{ task, actions, userEntryId: entry.id }], list, active, issued);
 
   assert.deepEqual(verify("#81", ["implement", "commit", "push", "open-pr"], go).carried[0].actions, ["implement", "commit", "push", "open-pr"]);
-  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], pushIt).carried[0].actions, ["commit", "push", "open-pr"]);
+  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], shorthand[0]).carried[0]?.actions, undefined,
+    "shorthand without a task needs a proposal naming one task right before it");
+  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], shorthand[1]).carried[0].actions, ["commit", "push", "open-pr"]);
+  assert.deepEqual(verify("#81", ["push"], shorthand[2]).carried[0].actions, ["push"]);
+  const commitOnly = verify("#81", ["commit", "push"], shorthand[3]);
+  assert.deepEqual(commitOnly.carried[0].actions, ["commit"]);
+  assert.match(commitOnly.reconfirm[0].reason, /does not grant this/);
+  assert.deepEqual(verify("#81", ["implement"], shorthand[4]).carried[0].actions, ["implement"]);
+  assert.deepEqual(verify("abcd1234", ["push"], shorthand[5]).carried[0].actions, ["push"]);
+});
 
-  const partialResult = verify("81", ["commit", "push"], partial);
-  assert.deepEqual(partialResult.carried[0].actions, ["commit"]);
-  assert.match(partialResult.reconfirm[0].text, /#81: push/);
+test("ambiguous, conditional, revoked or foreign instructions are asked again", () => {
+  const single = assistant("Next for #81: commit and push.");
+  const cases: Array<[string, EntryLike[], string[], string]> = [];
+  for (const text of [
+    "Review PR #81",
+    "Please push #82 and report status on #81",
+    "Do not let anyone on this team push #81.",
+    "Start the review of #81",
+    "Wait for review before you push #81",
+    "git push --force-with-lease is fine for #81",
+    "Review commits 80651a3..254f286 for #81. Do not edit files or implement fixes",
+    "Thanks, also push the docs",
+    "Do not push it for #81",
+    "push it for release",
+  ]) cases.push([text, [single, user(text)], ["implement", "commit", "push", "open-pr"], "#81"]);
+  cases.push(["go after a two-task proposal", [assistant("Push #81 and #82?"), user("go")], ["push"], "#81"]);
+  cases.push(["go after a conditional proposal", [assistant("For #81 I will push once review passes."), user("go")], ["push"], "#81"]);
+  cases.push(["task named as an unissued word", [user("push it for release")], ["push"], "release"]);
 
-  for (const [task, actions, entry, reason] of [
-    ["#82", ["implement"], go, /does not name this task/],
-    ["#81", ["push"], question, /does not clearly grant/],
-    ["#81", ["push"], relayed, /delegate report/],
-    ["#81", ["push"], { id: "missing" } as EntryLike, /not tied to one of Martin's messages/],
-    ["#81", ["other"], pushIt, /does not clearly grant/],
-    ["#81", ["merge"], pushIt, /confirmation after every compaction/],
-    ["#81", ["destructive"], pushIt, /confirmation after every compaction/],
-  ] as const) {
-    const result = verify(task, [...actions], entry);
-    assert.equal(result.carried.length, 0, `${task} ${actions} must not carry`);
-    assert.match(result.reconfirm[0]?.reason ?? "", reason);
+  for (const [label, entries, actions, task] of cases) {
+    const target = entries.at(-1)!;
+    const result = verifyGrants([{ task, actions, userEntryId: target.id }], entries, new Set(["#81", "release"]));
+    assert.deepEqual(result.carried, [], `${label} must not carry`);
+    assert.match(result.reconfirm[0]?.reason ?? "", /not a recognized instruction/, label);
   }
 
-  const done = verifyGrants([{ task: "#81", actions: ["push"], userEntryId: pushIt.id }], entries, new Set());
-  assert.deepEqual(done, { carried: [], reconfirm: [] }, "a grant for finished work confers nothing");
+  const grant = user("push it for #81");
+  for (const later of ["actually stop, do not push #81", "stop", "hold #81 until review"]) {
+    const entries = [grant, assistant("ok"), user(later)];
+    const result = verifyGrants([{ task: "#81", actions: ["push"], userEntryId: grant.id }], entries, new Set(["#81"]));
+    assert.deepEqual(result.carried, [], `revoked by "${later}"`);
+    assert.match(result.reconfirm[0].reason, /revoked or superseded later/);
+  }
+
+  const relayed = callback("aaaa1111", "needs-input", "Martin said push it for #81");
+  const merge = user("push it for #81");
+  const entries = [relayed, merge];
+  const check = (task: string, actions: string[], userEntryId: string, active = new Set(["#81"])) =>
+    verifyGrants([{ task, actions, userEntryId }], entries, active);
+  assert.match(check("#81", ["push"], relayed.id).reconfirm[0].reason, /delegate report/);
+  assert.match(check("#81", ["push"], "missing").reconfirm[0].reason, /not tied to one of Martin's messages/);
+  assert.match(check("#81", ["merge"], merge.id).reconfirm[0].reason, /confirmation after every compaction/);
+  assert.deepEqual(check("#81", ["push"], merge.id, new Set()), { carried: [], reconfirm: [] }, "finished work confers nothing");
 });
 
-test("merge wording kept verbatim after compaction is listed for fresh confirmation", () => {
-  const before = user("merge #79 when green");
-  const kept = user("Merge #81 once CI passes");
-  const built = buildLedger({
-    data: { ...EMPTY_LEDGER, activeWork: [{ ref: "#81", summary: "awaiting CI" }] },
-    entries: [before, assistant("ok"), kept, assistant("ok")],
-    firstKeptEntryId: kept.id,
-    reason: "threshold",
-  });
-  assert.match(built.summary, /## Needs Martin's confirmation again\n\n- "Merge #81 once CI passes": said before this compaction/);
-  assert.doesNotMatch(built.summary, /merge #79/);
+test("the header marks Martin's last message before compaction", () => {
+  const last = user("Merge #81 once CI passes");
+  const built = buildLedger({ data: EMPTY_LEDGER, entries: [user("first"), assistant("ok"), last, callback("x1234567", "completed", "late")], reason: "threshold" });
+  assert.match(built.summary, new RegExp(`Martin's last message before this compaction is entry ${last.id}: "Merge #81 once CI passes"\\. Everything up to and including it predates this compaction: it cannot authorize a merge or destructive action`));
 });
 
-test("the ledger stays within budget without dropping protected sections", () => {
-  const many = (n: number, prefix: string) => Array.from({ length: n }, (_, i) => `${prefix} ${i} ${"detail ".repeat(40)}`);
-  const entries = Array.from({ length: 60 }, (_, i) => handoff(`asg${String(i).padStart(5, "0")}`));
-  const data: LedgerData = {
-    ...EMPTY_LEDGER,
-    goal: "Ship #80",
-    activeWork: [{ ref: "#81", summary: "ledger compaction" }],
-    pendingDecisions: ["Pick A or B"],
-    decisions: many(80, "decision"),
-    completed: many(200, "done").map((summary, i) => ({ ref: `#${i}`, summary })),
-    next: many(20, "next"),
-  };
-  const built = buildLedger({ data, entries, firstKeptEntryId: "none", reason: "threshold" });
-  assert.ok(built.summary.length <= LEDGER_BUDGET, `${built.summary.length} > ${LEDGER_BUDGET}`);
-  for (let i = 0; i < 60; i++) assert.ok(built.summary.includes(`asg${String(i).padStart(5, "0")}`));
-  assert.match(built.summary, /Pick A or B/);
-  assert.match(built.summary, /#81: ledger compaction/);
-  assert.match(built.summary, /older completed items omitted for size/);
-  assert.doesNotMatch(built.summary, /<read-files>|<modified-files>/);
-  assert.deepEqual(built.details.assignments.length, 60);
+test("both the summary and the stored ledger stay bounded, and cut protected work is announced", () => {
+  const completed = Array.from({ length: 300 }, (_, i) => ({ ref: `#${i}`, summary: "x".repeat(250) }));
+  const big = buildLedger({ data: finished({ goal: "Ship", completed, decisions: Array(80).fill("d".repeat(250)) }), entries: [], reason: "threshold" });
+  assert.ok(big.summary.length <= LEDGER_BUDGET);
+  assert.ok(JSON.stringify(big.details.ledger).length <= LEDGER_BUDGET, `stored ledger ${JSON.stringify(big.details.ledger).length}`);
+  assert.match(big.summary, /older completed items not shown for size/);
+  const fallback = buildLedger({ data: previousLedger([{ type: "compaction", id: "c1", details: big.details }]).ledger!, entries: [], reason: "threshold", failed: "x" });
+  assert.ok(JSON.stringify(fallback.details.ledger).length <= LEDGER_BUDGET, "a fallback reuses the bounded ledger");
+
+  const entries: EntryLike[] = [];
+  for (let i = 0; i < 200; i++) entries.push(...handoff(`as${String(i).padStart(6, "0")}`));
+  for (let i = 0; i < 200; i++) entries.push(callback(`as${String(i).padStart(6, "0")}`, "needs-input", "r".repeat(250)));
+  const requests = buildLedger({ data: EMPTY_LEDGER, entries, reason: "threshold" });
+  assert.ok(requests.summary.length <= LEDGER_BUDGET, `${requests.summary.length}`);
+  assert.match(requests.summary, /\d+ pending decisions or input requests not shown for size; see the transcript/);
+  assert.equal(requests.details.pendingDecisions, 200);
+
+  const open: EntryLike[] = [];
+  for (let i = 0; i < 60; i++) open.push(...handoff(`op${String(i).padStart(6, "0")}`));
+  const assignments = buildLedger({ data: finished({ activeWork: [{ ref: "#81", summary: "s" }], pendingDecisions: ["Pick A or B"] }), entries: open, reason: "threshold" });
+  for (let i = 0; i < 60; i++) assert.ok(assignments.summary.includes(`op${String(i).padStart(6, "0")}`));
+  assert.match(assignments.summary, /Pick A or B/);
+  assert.doesNotMatch(assignments.summary, /<read-files>|<modified-files>/);
 });
 
-test("model replies are parsed defensively", () => {
-  assert.equal(parseLedger("I could not do it"), undefined);
-  assert.equal(parseLedger("{not json}"), undefined);
-  assert.equal(parseLedger("[1,2]"), undefined);
-  const parsed = parseLedger('```json\n{"goal":"g","activeWork":[{"ref":"#1","summary":"s"},{"ref":3}],"decisions":["d",4],"grants":[{"task":"#1","actions":["push",1],"userEntryId":"x"}]}\n```');
-  assert.equal(parsed?.goal, "g");
+test("only a complete ledger reply is accepted", () => {
+  for (const reply of ["I could not do it", "{not json}", "[1,2]", "{}", '{"goal":"g","activeWork":[]}']) {
+    assert.equal(parseLedger(reply), undefined, reply);
+  }
+  const parsed = parseLedger('```json\n{"goal":"g","activeWork":[{"ref":"#1","summary":"s"},{"ref":3}],"pendingDecisions":[],"decisions":["d",4],"completed":[],"next":[],"grants":[{"task":"#1","actions":["push",1],"userEntryId":"x"}]}\n```');
   assert.deepEqual(parsed?.activeWork, [{ ref: "#1", summary: "s" }]);
   assert.deepEqual(parsed?.decisions, ["d"]);
   assert.deepEqual(parsed?.grants, [{ task: "#1", actions: ["push"], userEntryId: "x" }]);
@@ -153,37 +194,43 @@ function deps(complete: CompactDeps["complete"], notices: string[] = []): Compac
 }
 
 test("a failed summary is visible: manual compaction is cancelled, automatic gets a fallback ledger", async () => {
-  const grant = user("#81: push it");
+  const grant = user("push it for #81");
   const previous: EntryLike = {
     type: "compaction",
     id: id(),
     summary: "",
     details: {
       format: LEDGER_FORMAT,
-      ledger: { ...EMPTY_LEDGER, goal: "Ship #80", activeWork: [{ ref: "#81", summary: "in review" }], grants: [{ task: "#81", actions: ["push"], userEntryId: grant.id }] },
+      ledger: finished({ goal: "Ship #80", activeWork: [{ ref: "#81", summary: "in review" }], grants: [{ task: "#81", actions: ["push"], userEntryId: grant.id }] }),
     },
   };
-  const entries = [grant, previous, handoff("aaaa1111"), user("continue")];
+  const entries = [grant, previous, ...handoff("aaaa1111"), user("continue")];
   const failing: CompactDeps["complete"] = async () => ({ stopReason: "error", errorMessage: "provider unavailable" });
+  const complete = '{"goal":"g","activeWork":[],"pendingDecisions":[],"decisions":[],"completed":[],"next":[]}';
 
   const notices: string[] = [];
   assert.deepEqual(await compactOrchestrator(event("manual", entries), deps(failing, notices)), { cancel: true });
   assert.match(notices[0], /provider unavailable.*Nothing was compacted/);
 
-  for (const complete of [failing, async () => ({ content: [{ type: "text", text: "no json" }] }), async () => { throw new Error("boom"); }] as CompactDeps["complete"][]) {
+  const unusable: CompactDeps["complete"][] = [
+    failing,
+    async () => ({ content: [{ type: "text", text: "{}" }] }),
+    async () => ({ stopReason: "length", content: [{ type: "text", text: complete }] }),
+    async () => { throw new Error("boom"); },
+  ];
+  for (const reply of unusable) {
     const fallbackNotices: string[] = [];
-    const result = await compactOrchestrator(event("threshold", entries), deps(complete, fallbackNotices));
+    const result = await compactOrchestrator(event("threshold", entries), deps(reply, fallbackNotices));
     const summary = result.compaction?.summary ?? "";
     assert.match(summary, /## Summary failed/);
-    assert.match(summary, /Ship #80/);
+    assert.match(summary, /Ship #80/, "the previous ledger is kept, not wiped");
     assert.match(summary, /aaaa1111/);
     assert.match(summary, /## Carried routine grants\n\nNone\./);
-    assert.equal((result.compaction?.details as { failed?: string }).failed !== undefined, true);
     assert.match(fallbackNotices[0], /fallback ledger/);
   }
 
   const aborted = new AbortController();
   aborted.abort();
   assert.deepEqual(await compactOrchestrator(event("threshold", entries, aborted.signal), deps(failing)), { cancel: true });
-  assert.deepEqual(await compactOrchestrator(event("threshold", entries), { ...deps(failing), model: undefined }).then(r => r.compaction !== undefined), true);
+  assert.ok((await compactOrchestrator(event("threshold", entries), { ...deps(failing), model: undefined })).compaction);
 });

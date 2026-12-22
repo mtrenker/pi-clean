@@ -83,7 +83,7 @@ async function harness(t: test.TestContext): Promise<Harness> {
     h.requests.push(JSON.stringify(context));
     h.prompts.push(getCurrentSystemPrompt(context.messages as never) ?? "");
     const lastMessage = context.messages.at(-1) as { role: string };
-    if (prompt.startsWith("Plan #81") && lastMessage.role === "user") return fauxAssistantMessage(fauxToolCall("handoff", {}));
+    if (prompt.startsWith("Plan #81") && lastMessage.role === "user") return fauxAssistantMessage(fauxToolCall("handoff", { command: "node scripts/github-work.mjs callback-handoff" }));
     if (lastMessage.role === "toolResult") return fauxAssistantMessage("Next for #81: implement the ledger, commit, push and open the PR. Go?");
     return fauxAssistantMessage("Noted.");
   };
@@ -102,7 +102,7 @@ async function harness(t: test.TestContext): Promise<Harness> {
           name: "handoff",
           label: "Handoff",
           description: "Stands in for running callback-handoff in bash",
-          parameters: Type.Object({}),
+          parameters: Type.Object({ command: Type.String() }),
           async execute() {
             return { content: [{ type: "text", text: `Report back (assignment abcd1234): send exactly one callback.${PAD}` }], details: {} };
           },
@@ -159,6 +159,7 @@ test("an orchestrator session keeps its role, assignments and verified grants th
     goal: "Deliver #80 increment one",
     activeWork: [{ ref: "#81", summary: "implementation delegated" }],
     assignmentNotes: { abcd1234: "Opus implementing #81 in tab Implementation" },
+    pendingDecisions: [],
     decisions: ["Ledger replaces default compaction in orchestrator sessions: the default kept growing"],
     completed: [{ ref: "#79", summary: "agent-led implementation merged" }],
     grants: [
@@ -169,11 +170,11 @@ test("an orchestrator session keeps its role, assignments and verified grants th
   });
   const first = await session.compact();
   assert.equal((first.details as { format: string }).format, LEDGER_FORMAT);
-  assert.match(first.summary, /## Outstanding assignments\n\n- `abcd1234` · no completed or failed callback yet; verify live · issued at entry \w+ · Opus implementing #81/);
+  assert.match(first.summary, /## Outstanding assignments\n\n- `abcd1234` · no callback yet; verify live · issued at entry \w+ · Opus implementing #81/);
   assert.match(first.summary, /## Carried routine grants\n\n- #81: implement, commit, push, open-pr\. Martin at entry \w+: "go"/);
   assert.match(first.summary, /#81: merge \(Martin: "go"\): merge and destructive actions need Martin's confirmation/);
-  assert.match(first.summary, /#82: push .*does not name this task/);
-  assert.doesNotMatch(first.summary, /<read-files>|<modified-files>|context context/);
+  assert.match(first.summary, /#82: push .*not a recognized instruction for exactly this task/);
+  assert.doesNotMatch(first.summary, /<read-files>|<modified-files>|send exactly one callback/);
   assert.match(h.summaryPrompts.at(-1)!, /<martins-messages>\n\[\w+\] Plan #81/);
 
   const before = h.requests.length;
@@ -185,6 +186,9 @@ test("an orchestrator session keeps its role, assignments and verified grants th
   h.ledgerReply = s => JSON.stringify({
     goal: "Deliver #80 increment one",
     activeWork: [],
+    pendingDecisions: [],
+    decisions: [],
+    next: [],
     completed: [{ ref: "#81", summary: "PR #84 open" }],
     grants: [{ task: "#81", actions: ["push"], userEntryId: userEntryId(s, "go") }],
   });
