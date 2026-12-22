@@ -96,9 +96,12 @@ extension then applies deterministic rules and renders the Markdown itself:
   `callback-handoff` as its own command rather than inside `$(...)`, as the
   [callback recipe](../skills/interactive-agent-sessions/references/recipes.md) does, because
   only a printed ID can be tracked. Each assignment gets one callback, so any callback for an
-  issued ID closes it. A `needs-input` callback becomes an input request under pending decisions.
-  Answering it takes a fresh handoff with a new ID, so a request ends when the next handoff is
-  issued. Callbacks for IDs this session never issued are ignored.
+  issued ID closes it. A `needs-input` callback becomes an input request under pending decisions,
+  keyed by the original assignment ID, never the pane. It stays pending (verify live) through
+  unrelated handoffs. It ends only when a tool call whose arguments contain `Answer for assignment
+  <id>` succeeds, which is how the role section tells the orchestrator to relay Martin's verbatim
+  answer. A failed tool call does not count as delivery, and a relay without the phrase leaves the
+  request listed for a live check. Callbacks for IDs this session never issued are ignored.
 - **Compaction boundary.** The header names Martin's last message before the compaction and says
   that everything up to and including it predates the compaction. Pi keeps recent messages
   verbatim, and without that marker the model could not tell them from fresh instructions.
@@ -132,29 +135,34 @@ extension carries it only when all of the following hold:
 2. The whole message, after an optional short acknowledgement such as "ok," or "lgtm,", is one of
    these forms:
 
-   | Message | Grants |
-   | --- | --- |
-   | `go`, `go ahead`, `proceed`, `do it` | What the proposal right before it lists |
-   | `push it`, `ship it`, `open the PR`, `create the PR`, optionally `for <task>` or prefixed `<task>:` | commit, push, open PR |
-   | `commit`, `commit it`, `commit <task>` | commit |
-   | `implement <task>`, `fix <task>`, `work on <task>`, `build <task>` | implement |
+   | Message | Task from | Grants |
+   | --- | --- | --- |
+   | `go`, `go ahead`, `proceed`, `do it` | the Authorize line | exactly the actions that line lists |
+   | `push it`, `ship it`, `open the PR`, `create the PR` | `for <task>`, a `<task>:` prefix, or the Authorize line | commit, push, open PR |
+   | `commit <task>` | the message | commit |
+   | `implement <task>`, `fix <task>` | the message | implement |
 
    Anything else, including longer or mixed instructions, questions and negations, is asked again.
-3. The form concerns exactly one task: the task it names, or else the one task named in the
-   assistant proposal right before it. A task is `#<number>` or an assignment ID this session
-   issued, so a word such as `release` is not a task. For a bare "go", an action counts only if
-   the proposal names it in a clause without a negation, a condition (`before`, `once`, `if`,
-   `until` and the like) or `force`.
-4. The task is still active, and no later message of Martin's revokes it: one that names the task
-   with a stop or negation word, or one that starts with a bare "stop", "wait", "hold" or "cancel".
-   Revocation is checked against the whole branch at every compaction, so a revoked grant cannot
-   come back. Of several grants for one task, the latest wins.
+3. A task is `#<number>` or an assignment ID this session issued. A word such as `release` is not
+   a task, and an all-digit assignment ID is only matched as an ID, never as `#<number>`.
+4. **Authorize line.** A form without an explicit task needs the assistant message right before it
+   to end with exactly one line of the form `Authorize <task>: <action>[, <action>…]?`, for example
+   `Authorize #81: implement, commit, push, open-pr?`. Actions are only `implement`, `commit`, `push`
+   and `open-pr`. No line, a malformed line or several lines means no task and no grant. The role
+   section tells the orchestrator to end a proposal of routine actions with this line when the
+   answer should survive compaction. It is a record of the proposal, not a new approval step.
+   Free-form proposal text is never scanned for actions.
+5. The task is still active, and no later message of Martin's revokes it. A later message that
+   contains `stop`, `wait`, `hold`, `pause`, `cancel`, `not`, `no`, `never`, `don't`, `dont`, `revert`,
+   `undo`, `yet` or `later` revokes earlier grants for the tasks it names, or all earlier grants when
+   it names none. This is checked against the whole branch at every compaction, so a revoked grant
+   cannot come back. Of several grants for one task, the latest wins.
 
 `merge` and destructive actions are never carried. They go to "Needs Martin's confirmation
 again", as do candidates that fail any check above. The header's compaction boundary covers
 merge or destructive wording, recognized or not, in the messages Pi keeps verbatim: the role
 section states that such authorization counts only when Martin gives it after the latest
-compaction.
+compaction. The summary request also tells the model to leave out withdrawn or uncertain grants.
 
 Every mistake in these checks drops authority rather than adding it. The worst case is asking
 Martin again.
@@ -168,12 +176,16 @@ Martin again.
   until a callback closes it. There is no manual close command yet.
 - A handoff whose ID was captured with `$(...)` and never printed is not tracked. The model may
   still list it as active work.
-- Any later handoff ends earlier input requests, even one for an unrelated delegate. The model
-  still sees the request in the span it summarizes and may keep it as a pending decision.
+- An input request answered without the `Answer for assignment <id>` phrase stays listed for a
+  live check until its delegate's work is otherwise resolved; there is no manual close.
 - Only callback assignments and their input requests are kept deterministically. Goal, active
   work, model-written pending decisions and decisions that still apply depend on the model merging
   the previous ledger, which it receives in full.
-- Grants recognize only the forms above. A grant phrased any other way is asked again.
+- Grants recognize only the forms above. A grant phrased any other way is asked again, and so is
+  one followed by any message using a revoking word, even harmlessly ("no rush"). These false
+  negatives are accepted.
+- A withdrawal that uses none of the revoking words ("let's leave #81 for now") is caught only if
+  the summarizing model omits the grant, as it is told to.
 - The model's own answers still depend on it following the role section. The extension controls
   what survives compaction, not what the model does with it.
 - The ledger prompt costs one model call per compaction, as the default summary does.
@@ -190,6 +202,32 @@ Martin again.
   but more code and more model discipline. Reconsider if the checks above miss real grants.
 - **Restricting tools in orchestrator sessions.** That would be a permission change, which #81
   excludes.
+
+## Review record
+
+**Supported contract.** This document as of the final review round: opt-in scope, role section,
+bounded ledger and stored data, assignment and input-request tracking keyed by assignment ID,
+the grant forms and Authorize line above, revocation words, merge and destructive confirmation
+after every compaction, and visible failure handling.
+
+**Dispositions.** Round 1 on `254f286`: unbounded stored ledger, unbounded protected sections,
+`{}` and cut-off replies, keyword grant scanning, provenance of assignment IDs, and the
+compaction boundary were all confirmed and fixed in `aea57bd`. Transient model errors without
+retry were accepted. The convergence pass on `aea57bd` confirmed two more: any new handoff
+silently ended pending input requests, and free-form proposals plus words such as "yet" let
+grants carry ("The push failed for #81. Shall I inspect the logs?" answered "go"; "push it for
+#81" followed by "Actually, please do not push yet."). Both are fixed by the request rule and the
+Authorize line above.
+
+**Accepted risks.** Conservative false negatives in grants; withdrawals without a listed word
+depend on the model; untracked handoffs captured with `$(...)`; requests relayed without the
+phrase stay listed; no retry before the fallback ledger.
+
+**Non-goals.** Interpreting arbitrary English, permission changes, launcher or transport changes,
+a manual close command and retries.
+
+**Stop condition.** One final review against this contract. Findings outside it are recorded for
+a follow-up issue, not patched in #81.
 
 ## Verify
 

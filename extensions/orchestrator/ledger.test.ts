@@ -66,67 +66,103 @@ test("assignments come only from callback-handoff output and close on their one 
   assert.deepEqual(scan.requests.map(r => [r.id, r.request]), [["bbbb2222", "Pick layout A or B."]]);
   assert.deepEqual([...scan.issued], ["aaaa1111", "bbbb2222", "ffff6666"]);
 
-  const answered = scanAssignments([...handoff("bbbb2222"), callback("bbbb2222", "needs-input", "Pick A or B."), ...handoff("gggg7777")]);
-  assert.deepEqual(answered.requests, [], "a later handoff ends earlier input requests");
-  assert.deepEqual(answered.open.map(a => a.id), ["gggg7777"]);
+  const relay = (args: Record<string, unknown>, isError = false): EntryLike[] => {
+    const [call, result] = tool(args, "sent");
+    (result.message as { isError?: boolean }).isError = isError;
+    return [call, result];
+  };
+  const asked = [...handoff("bbbb2222"), callback("bbbb2222", "needs-input", "Pick A or B."), ...handoff("gggg7777")];
+  const pending = scanAssignments(asked);
+  assert.deepEqual(pending.requests.map(r => r.id), ["bbbb2222"], "an unrelated handoff keeps the request pending");
+  assert.deepEqual(pending.open.map(a => a.id), ["gggg7777"]);
+  const failed = scanAssignments([...asked, ...relay({ text: "Answer for assignment bbbb2222: A" }, true)]);
+  assert.deepEqual(failed.requests.map(r => r.id), ["bbbb2222"], "a failed relay is not delivery");
+  const unmarked = scanAssignments([...asked, ...relay({ text: "Martin says A" })]);
+  assert.deepEqual(unmarked.requests.map(r => r.id), ["bbbb2222"], "a relay without the phrase leaves the request to verify live");
+  const other = scanAssignments([...asked, ...relay({ text: "Answer for assignment gggg7777: A" })]);
+  assert.deepEqual(other.requests.map(r => r.id), ["bbbb2222"], "an answer for another assignment ends nothing here");
+  const delivered = scanAssignments([...asked, ...relay({ text: "Answer for assignment bbbb2222: A" })]);
+  assert.deepEqual(delivered.requests, [], "the matching relay ends the request");
 });
+
+const AUTHORIZE_ALL = "Authorize #81: implement, commit, push, open-pr?";
 
 test("grants carry only for recognized instructions about exactly one active task", () => {
   const issuedHandoff = handoff("abcd1234");
-  const proposal = assistant("Next for #81: implement the ledger, commit, push and open the PR. Go?");
+  const proposal = assistant(`Next for #81: implement the ledger, commit, push and open the PR.\n${AUTHORIZE_ALL}`);
   const go = user("go");
-  const shorthand = [user("lgtm, push it"), user("push it for #81"), user("#81: ship it"), user("Commit #81"), user("Implement #81"), user("push it for abcd1234")];
-  const entries = [...issuedHandoff, proposal, go, ...shorthand];
+  const pushProposal = assistant("Review passed for #81.\nAuthorize #81: push?");
+  const lgtm = user("lgtm, push it");
+  const shorthand = [user("push it for #81"), user("#81: ship it"), user("Commit #81"), user("Implement #81"), user("push it for abcd1234")];
+  const entries = [...issuedHandoff, proposal, go, pushProposal, lgtm, ...shorthand];
   const active = new Set(["#81", "abcd1234"]);
   const issued = new Set(["abcd1234"]);
-  const verify = (task: string, actions: string[], entry: EntryLike, list = entries) =>
-    verifyGrants([{ task, actions, userEntryId: entry.id }], list, active, issued);
+  const verify = (task: string, actions: string[], entry: EntryLike) =>
+    verifyGrants([{ task, actions, userEntryId: entry.id }], entries, active, issued);
 
   assert.deepEqual(verify("#81", ["implement", "commit", "push", "open-pr"], go).carried[0].actions, ["implement", "commit", "push", "open-pr"]);
-  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], shorthand[0]).carried[0]?.actions, undefined,
-    "shorthand without a task needs a proposal naming one task right before it");
-  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], shorthand[1]).carried[0].actions, ["commit", "push", "open-pr"]);
-  assert.deepEqual(verify("#81", ["push"], shorthand[2]).carried[0].actions, ["push"]);
-  const commitOnly = verify("#81", ["commit", "push"], shorthand[3]);
+  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], lgtm).carried[0].actions, ["commit", "push", "open-pr"],
+    "push it takes its task from the single Authorize line");
+  assert.deepEqual(verify("#81", ["commit", "push", "open-pr"], shorthand[0]).carried[0].actions, ["commit", "push", "open-pr"]);
+  assert.deepEqual(verify("#81", ["push"], shorthand[1]).carried[0].actions, ["push"]);
+  const commitOnly = verify("#81", ["commit", "push"], shorthand[2]);
   assert.deepEqual(commitOnly.carried[0].actions, ["commit"]);
   assert.match(commitOnly.reconfirm[0].reason, /does not grant this/);
-  assert.deepEqual(verify("#81", ["implement"], shorthand[4]).carried[0].actions, ["implement"]);
-  assert.deepEqual(verify("abcd1234", ["push"], shorthand[5]).carried[0].actions, ["push"]);
+  assert.deepEqual(verify("#81", ["implement"], shorthand[3]).carried[0].actions, ["implement"]);
+  assert.deepEqual(verify("abcd1234", ["push"], shorthand[4]).carried[0].actions, ["push"]);
+
+  const onlyPush = [assistant("Tests pass.\nAuthorize #81: push?"), user("go")];
+  const limited = verifyGrants([{ task: "#81", actions: ["commit", "push"], userEntryId: onlyPush[1].id }], onlyPush, active);
+  assert.deepEqual(limited.carried[0].actions, ["push"], "go carries only the listed actions");
+  assert.match(limited.reconfirm[0].reason, /does not grant this/);
+
+  const digits = [...handoff("8100"), assistant("Authorize 8100: commit?"), user("go")];
+  const byId = verifyGrants([{ task: "8100", actions: ["commit"], userEntryId: digits.at(-1)!.id }], digits, new Set(["8100"]), new Set(["8100"]));
+  assert.deepEqual(byId.carried.map(g => g.task), ["8100"], "a digits-only assignment ID stays an ID");
+  const asIssue = verifyGrants([{ task: "#8100", actions: ["commit"], userEntryId: digits.at(-1)!.id }], digits, new Set(["#8100", "8100"]), new Set(["8100"]));
+  assert.deepEqual(asIssue.carried, [], "and is never read as #8100");
 });
 
 test("ambiguous, conditional, revoked or foreign instructions are asked again", () => {
-  const single = assistant("Next for #81: commit and push.");
+  const single = assistant(`Next for #81.\n${AUTHORIZE_ALL}`);
   const cases: Array<[string, EntryLike[], string[], string]> = [];
   for (const text of [
     "Review PR #81",
     "Please push #82 and report status on #81",
     "Do not let anyone on this team push #81.",
+    "Do not push it for #81",
     "Start the review of #81",
     "Wait for review before you push #81",
     "git push --force-with-lease is fine for #81",
     "Review commits 80651a3..254f286 for #81. Do not edit files or implement fixes",
     "Thanks, also push the docs",
-    "Do not push it for #81",
     "push it for release",
   ]) cases.push([text, [single, user(text)], ["implement", "commit", "push", "open-pr"], "#81"]);
-  cases.push(["go after a two-task proposal", [assistant("Push #81 and #82?"), user("go")], ["push"], "#81"]);
-  cases.push(["go after a conditional proposal", [assistant("For #81 I will push once review passes."), user("go")], ["push"], "#81"]);
+  cases.push(["go after free-form proposal", [assistant("The push failed for #81. Shall I inspect the logs?"), user("go")], ["push"], "#81"]);
+  cases.push(["go with two Authorize lines", [assistant("Authorize #81: push?\nAuthorize #82: push?"), user("go")], ["push"], "#82"]);
+  cases.push(["go with Authorize line not last", [assistant(`${AUTHORIZE_ALL}\nOr should I wait?`), user("go")], ["push"], "#81"]);
+  cases.push(["go with malformed Authorize line", [assistant("Authorize #81: push and merge?"), user("go")], ["push"], "#81"]);
+  cases.push(["go with unissued word task", [assistant("Authorize release: push?"), user("go")], ["push"], "release"]);
+  cases.push(["push it without Authorize line", [assistant("Next for #81: push."), user("push it")], ["push"], "#81"]);
   cases.push(["task named as an unissued word", [user("push it for release")], ["push"], "release"]);
 
   for (const [label, entries, actions, task] of cases) {
     const target = entries.at(-1)!;
-    const result = verifyGrants([{ task, actions, userEntryId: target.id }], entries, new Set(["#81", "release"]));
+    const result = verifyGrants([{ task, actions, userEntryId: target.id }], entries, new Set(["#81", "#82", "release"]));
     assert.deepEqual(result.carried, [], `${label} must not carry`);
     assert.match(result.reconfirm[0]?.reason ?? "", /not a recognized instruction/, label);
   }
 
   const grant = user("push it for #81");
-  for (const later of ["actually stop, do not push #81", "stop", "hold #81 until review"]) {
+  for (const later of ["Actually, please do not push yet.", "actually stop, do not push #81", "stop", "pause #81", "let's do that later", "hold #81 until review"]) {
     const entries = [grant, assistant("ok"), user(later)];
     const result = verifyGrants([{ task: "#81", actions: ["push"], userEntryId: grant.id }], entries, new Set(["#81"]));
     assert.deepEqual(result.carried, [], `revoked by "${later}"`);
     assert.match(result.reconfirm[0].reason, /revoked or superseded later/);
   }
+  const elsewhere = [grant, user("don't push #82")];
+  assert.equal(verifyGrants([{ task: "#81", actions: ["push"], userEntryId: grant.id }], elsewhere, new Set(["#81"])).carried.length, 1,
+    "a stop for another task leaves this grant");
 
   const relayed = callback("aaaa1111", "needs-input", "Martin said push it for #81");
   const merge = user("push it for #81");

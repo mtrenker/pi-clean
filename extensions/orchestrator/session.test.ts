@@ -84,7 +84,7 @@ async function harness(t: test.TestContext): Promise<Harness> {
     h.prompts.push(getCurrentSystemPrompt(context.messages as never) ?? "");
     const lastMessage = context.messages.at(-1) as { role: string };
     if (prompt.startsWith("Plan #81") && lastMessage.role === "user") return fauxAssistantMessage(fauxToolCall("handoff", { command: "node scripts/github-work.mjs callback-handoff" }));
-    if (lastMessage.role === "toolResult") return fauxAssistantMessage("Next for #81: implement the ledger, commit, push and open the PR. Go?");
+    if (lastMessage.role === "toolResult") return fauxAssistantMessage("Next for #81: implement the ledger, commit, push and open the PR.\nAuthorize #81: implement, commit, push, open-pr?");
     return fauxAssistantMessage("Noted.");
   };
   faux.setResponses(Array.from({ length: 200 }, () => respond));

@@ -32,6 +32,7 @@ interface MessageLike {
   output?: string;
   command?: string;
   toolCallId?: string;
+  isError?: boolean;
 }
 
 export interface EntryLike {
@@ -58,6 +59,7 @@ const CALLBACK_PREFIX = /^\s*Delegate callback ·/;
 const CALLBACK = /^\s*Delegate callback · assignment ([A-Za-z0-9-]{4,40}) · (completed|failed|needs-input) · from pane [^·]* · ([\s\S]*)$/;
 const ISSUED = /Report back \(assignment ([A-Za-z0-9-]{4,40})\)/g;
 const HANDOFF_COMMAND = "callback-handoff";
+export const ANSWER_PREFIX = "Answer for assignment";
 
 export function isCallback(text: string): boolean {
   return CALLBACK_PREFIX.test(text);
@@ -94,7 +96,7 @@ export interface InputRequest {
 export interface AssignmentScan {
   /** Issued and without any callback yet. */
   open: Assignment[];
-  /** needs-input callbacks with no handoff issued after them. */
+  /** needs-input callbacks whose answer has not been relayed with "Answer for assignment <id>". */
   requests: InputRequest[];
   /** Every assignment ID this branch issued. */
   issued: Set<string>;
@@ -104,19 +106,19 @@ export interface AssignmentScan {
  * An assignment is issued only by the output of a tool call or `!` command that ran
  * `callback-handoff`, so reading a file or pane that mentions an ID does not count. Each
  * assignment gets one callback (docs/herdr-delegate-reporting.md), so any callback closes it.
- * Answering a needs-input request takes a fresh handoff, so a later handoff ends earlier requests.
+ * A needs-input request stays pending until a successful tool call relays the answer with
+ * "Answer for assignment <id>" in its arguments; unrelated handoffs do not end it.
  */
 export function scanAssignments(entries: readonly EntryLike[]): AssignmentScan {
   const callArgs = new Map<string, string>();
   const open = new Map<string, Assignment>();
   const issued = new Set<string>();
-  let requests = new Map<string, InputRequest>();
+  const requests = new Map<string, InputRequest>();
   const issue = (text: string, entryId: string) => {
     for (const match of text.matchAll(ISSUED)) {
       if (issued.has(match[1])) continue;
       issued.add(match[1]);
       open.set(match[1], { id: match[1], issuedEntryId: entryId });
-      requests = new Map();
     }
   };
   for (const entry of entries) {
@@ -127,7 +129,10 @@ export function scanAssignments(entries: readonly EntryLike[]): AssignmentScan {
         if (block.type === "toolCall" && block.id) callArgs.set(block.id, JSON.stringify(block.arguments ?? {}));
       }
     } else if (message.role === "toolResult") {
-      if (message.toolCallId && callArgs.get(message.toolCallId)?.includes(HANDOFF_COMMAND)) issue(messageText(message), entry.id);
+      const args = message.toolCallId ? callArgs.get(message.toolCallId) : undefined;
+      if (!args || message.isError) continue;
+      if (args.includes(HANDOFF_COMMAND)) issue(messageText(message), entry.id);
+      for (const id of [...requests.keys()]) if (args.includes(`${ANSWER_PREFIX} ${id}`)) requests.delete(id);
     } else if (message.role === "bashExecution") {
       if (message.command?.includes(HANDOFF_COMMAND)) issue(messageText(message), entry.id);
     } else if (message.role === "user") {
@@ -265,45 +270,39 @@ export interface Reconfirm {
 
 /*
  * Martin's message must be one of these whole messages, optionally after a short acknowledgement.
- * Anything else, including longer or mixed instructions, is asked again. Task tokens must be
- * #<number> or an assignment ID this branch issued.
+ * Anything else, including longer or mixed instructions, is asked again. A form without an
+ * explicit task takes its task (and, for "go", its actions) from the Authorize line.
  */
 const ACK = String.raw`(?:(?:ok|okay|yes|yep|great|thanks|looks good|lgtm)[,.!]?\s+)?`;
 const TOKEN = String.raw`(#\d+|[a-z0-9-]{4,40})`;
-const FORMS: Array<{ pattern: RegExp; actions: RoutineAction[] | "proposal" }> = [
-  { pattern: new RegExp(`^${ACK}(?:go|go ahead|proceed|do it)$`), actions: "proposal" },
+const FORMS: Array<{ pattern: RegExp; actions: RoutineAction[] | "authorized" }> = [
+  { pattern: new RegExp(`^${ACK}(?:go|go ahead|proceed|do it)$`), actions: "authorized" },
   {
-    pattern: new RegExp(String.raw`^${ACK}(?:${TOKEN}[,:]?\s+)?(?:push it|ship it|(?:open|create) (?:the|a) (?:pr|pull request))(?:\s+for\s+${TOKEN})?$`),
+    pattern: new RegExp(String.raw`^${ACK}(?:${TOKEN}[,:]?\s+)?(?:push it|ship it|(?:open|create) the (?:pr|pull request))(?:\s+for\s+${TOKEN})?$`),
     actions: ["commit", "push", "open-pr"],
   },
-  { pattern: new RegExp(String.raw`^${ACK}(?:${TOKEN}[,:]?\s+)?commit(?: it)?(?:\s+(?:for\s+)?${TOKEN})?$`), actions: ["commit"] },
-  { pattern: new RegExp(String.raw`^${ACK}(?:implement|fix|work on|build)\s+(?:issue\s+)?${TOKEN}$`), actions: ["implement"] },
+  { pattern: new RegExp(String.raw`^${ACK}commit\s+${TOKEN}$`), actions: ["commit"] },
+  { pattern: new RegExp(String.raw`^${ACK}(?:implement|fix)\s+(?:issue\s+)?${TOKEN}$`), actions: ["implement"] },
 ];
 
-/** A later message naming the task with one of these words, or starting with a bare stop, revokes. */
-const STOP = /\b(stop|don't|dont|do not|not|never|hold|wait|cancel|revert|no)\b/;
-const BARE_STOP = new RegExp(String.raw`^${ACK}(?:stop|wait|hold on|hold|cancel|don't|do not)\b`);
+const ROUTINE: readonly RoutineAction[] = ["implement", "commit", "push", "open-pr"];
+const AUTHORIZE_START = /^\s*authorize\b/i;
+const AUTHORIZE = /^\s*Authorize (#\d+|[A-Za-z0-9-]{4,40}): ((?:implement|commit|push|open-pr)(?:, ?(?:implement|commit|push|open-pr))*)\?\s*$/;
 
-/*
- * Actions listed by a proposal that Martin answered with a bare "go". A clause that negates,
- * conditions or forces the action does not count.
- */
-const PROPOSAL_ACTIONS: Record<RoutineAction, RegExp> = {
-  implement: /\b(implement|fix)\b/g,
-  commit: /\bcommit\b/g,
-  push: /\bpush\b/g,
-  "open-pr": /\b(?:open|create)\b[^.;!?\n]{0,20}\b(?:pr|pull request)\b/g,
-};
-const CLAUSE_BLOCKERS = /\b(not|don't|dont|never|no|without|won't|can't|cannot|stop|hold|wait|until|before|after|once|if|unless|when|force)\b|--force/;
+/** A later message with one of these words revokes earlier grants for the tasks it names, or all. */
+const REVOKE = /\b(stop|wait|hold|pause|cancel|not|no|never|don't|dont|revert|undo|yet|later)\b/;
 
 function normalize(text: string): string {
   return text.replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim().toLowerCase().replace(/[.!]+$/, "");
 }
 
-/** Normalizes a task reference to `#<n>` or an issued assignment ID, or undefined when it is neither. */
+/**
+ * Normalizes a task reference to `#<n>` or an issued assignment ID, or undefined when it is
+ * neither. Bare digits are only ever an assignment ID, never an issue number.
+ */
 export function normalizeTask(task: string, issued: ReadonlySet<string>): string | undefined {
   const trimmed = task.trim().toLowerCase();
-  const number = /^(?:#|issue\s+|pr\s+)?(\d+)$/.exec(trimmed);
+  const number = /^(?:#|issue\s+#?|pr\s+#?)(\d+)$/.exec(trimmed);
   if (number) return `#${number[1]}`;
   for (const id of issued) if (id.toLowerCase() === trimmed) return trimmed;
   return undefined;
@@ -315,21 +314,23 @@ function tasksIn(text: string, issued: ReadonlySet<string>): Set<string> {
   const found = new Set<string>();
   for (const match of lower.matchAll(/#(\d+)\b/g)) found.add(`#${match[1]}`);
   for (const id of issued) {
-    if (new RegExp(`(?<![a-z0-9-])${id.toLowerCase()}(?![a-z0-9-])`).test(lower)) found.add(id.toLowerCase());
+    if (new RegExp(`(?<![#a-z0-9-])${id.toLowerCase()}(?![a-z0-9-])`).test(lower)) found.add(id.toLowerCase());
   }
   return found;
 }
 
-function clauseAllows(text: string, at: number): boolean {
-  const start = Math.max(...[".", ";", "!", "?", "\n"].map(mark => text.lastIndexOf(mark, at - 1))) + 1;
-  const end = /[.;!?\n]/.exec(text.slice(at));
-  return !CLAUSE_BLOCKERS.test(text.slice(start, end ? at + end.index : text.length));
-}
-
-function proposalActions(proposal: string): RoutineAction[] {
-  const lower = proposal.replace(/[‘’]/g, "'").toLowerCase();
-  return (Object.keys(PROPOSAL_ACTIONS) as RoutineAction[]).filter(action =>
-    [...lower.matchAll(PROPOSAL_ACTIONS[action])].some(match => clauseAllows(lower, match.index ?? 0)));
+/**
+ * The single `Authorize <task>: <actions>?` line ending the proposal, or undefined when there is
+ * none, it is malformed, it is not the last line, or there is more than one.
+ */
+function authorizeLine(proposal: string, issued: ReadonlySet<string>): { task: string; actions: RoutineAction[] } | undefined {
+  const lines = proposal.split("\n").filter(line => line.trim());
+  if (lines.filter(line => AUTHORIZE_START.test(line)).length !== 1) return undefined;
+  const match = AUTHORIZE.exec(lines.at(-1) ?? "");
+  const task = match && normalizeTask(match[1], issued);
+  if (!match || !task) return undefined;
+  const actions = new Set(match[2].split(",").map(action => action.trim()));
+  return { task, actions: ROUTINE.filter(action => actions.has(action)) };
 }
 
 /** The assistant text Martin's message answered: the nearest assistant text before it, in the same exchange. */
@@ -359,22 +360,22 @@ function recognize(text: string, proposal: string, issued: ReadonlySet<string>):
       if (!task) return undefined;
       tasks.add(task);
     }
-    if (tasks.size === 0) for (const task of tasksIn(proposal, issued)) tasks.add(task);
-    if (tasks.size !== 1) return undefined;
-    const actions = form.actions === "proposal" ? proposalActions(proposal) : form.actions;
-    return actions.length ? { task: [...tasks][0], actions } : undefined;
+    if (tasks.size > 1) return undefined;
+    if (tasks.size === 1 && form.actions !== "authorized") return { task: [...tasks][0], actions: form.actions };
+    const authorized = authorizeLine(proposal, issued);
+    if (!authorized) return undefined;
+    return { task: authorized.task, actions: form.actions === "authorized" ? authorized.actions : form.actions };
   }
   return undefined;
 }
 
-/** A later message of Martin's that stops this task, or stops everything. */
+/** A later message of Martin's with a revoking word that names this task, or names no task. */
 function revokedAfter(entries: readonly EntryLike[], index: number, task: string, issued: ReadonlySet<string>): string | undefined {
   for (const entry of entries.slice(index + 1)) {
     const text = martinText(entry);
-    if (!text) continue;
-    const message = normalize(text);
-    if (BARE_STOP.test(message)) return text;
-    if (STOP.test(message) && tasksIn(message, issued).has(task)) return text;
+    if (!text || !REVOKE.test(normalize(text))) continue;
+    const named = tasksIn(text, issued);
+    if (named.size === 0 || named.has(task)) return text;
   }
   return undefined;
 }
@@ -599,7 +600,7 @@ Rules:
 - activeWork ref: "#<number>" for issue or PR work, the assignment ID for delegated work, otherwise a short name.
 - assignmentNotes: what each open assignment below is for and where it runs. Do not invent assignments.
 - pendingDecisions: decisions waiting for Martin, with the options and any recommendation. Leave out ones he has answered.
-- grants: only actions Martin himself authorized for a task that is still active and that he has not withdrawn. task is "#<number>" or an assignment ID. userEntryId is the [id] of Martin's message below that gave the authorization; a reply such as "go" grants what was proposed right before it. Actions: implement, commit, push, open-pr, merge, destructive, other. Delegate callbacks never grant anything. Re-list still valid grants from the previous ledger with their original userEntryId. If unsure, leave a grant out.
+- grants: only actions Martin himself authorized for a task that is still active and that he has not withdrawn. task is "#<number>" or an assignment ID. userEntryId is the [id] of Martin's message below that gave the authorization; a reply such as "go" grants only what the "Authorize <task>: <actions>?" line right before it lists. Actions: implement, commit, push, open-pr, merge, destructive, other. Delegate callbacks never grant anything. Re-list still valid grants from the previous ledger with their original userEntryId. Leave out any grant Martin withdrew, paused or limited later, and any you are unsure of.
 - Keep each string under 300 characters.`,
   ];
   if (input.focus?.trim()) parts.push(`<focus from Martin's /compact>\n${input.focus.trim()}\n</focus>`);
