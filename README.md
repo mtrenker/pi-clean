@@ -46,6 +46,10 @@ and [plugin installation documentation](https://developers.openai.com/plugins/bu
 
 Adds focused guardrails for catastrophic shell commands, sensitive file paths, and secret-like tool output while preserving normal agent autonomy.
 
+### [Orchestrator sessions](docs/orchestrator-sessions.md)
+
+Run `/orchestrate` in a Pi session to make it the long-lived project contact that coordinates workers and feature coordinators. Its compactions keep a bounded ledger of active work, outstanding assignments, pending decisions and verified grants instead of growing summaries. Other sessions are unchanged.
+
 ## Interactive delegation with Herdr
 
 Pi-clean intentionally does not ship a subprocess delegation tool or duplicate Herdr command reference. Its `interactive-agent-sessions` skill maps short requests to predictable Claude and Codex launch profiles and placement; it reads Herdr's own skill from `herdr --skill` as the canonical guide to current pane, workspace, output, focus, and intervention commands.
@@ -113,6 +117,7 @@ Set `FLIGHTDECK_TELEMETRY_FILE` to emit compatible worktree and agent-start even
 ```text
 pi-clean/
 ├── extensions/agent-guard/ # Shell, path, and output safety guardrails
+├── extensions/orchestrator/ # /orchestrate role and ledger compaction
 ├── skills/                 # GitHub workflow, code-quality, and Proton Pass skills
 ├── .claude-plugin/         # Marks the checkout as a Claude Code plugin exposing skills/
 └── scripts/                # GitHub worktree and agent launch helpers
