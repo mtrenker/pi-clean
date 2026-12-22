@@ -817,6 +817,17 @@ test("rendered commands match the reported profile metadata at every supported e
   }
 });
 
+test("delegate launch recipes leave focus with the operator", async () => {
+  const path = new URL("../skills/interactive-agent-sessions/references/recipes.md", import.meta.url);
+  const recipes = await readFile(path, "utf8");
+  for (const [, shell] of recipes.matchAll(/```bash\n([\s\S]*?)```/g)) {
+    assert.doesNotMatch(shell, /herdr (?:agent|pane|tab|workspace) focus\b|\s--focus\b/);
+    for (const [command] of shell.matchAll(/herdr (?:pane split|tab create|workspace create|worktree (?:create|open))\b[^|\n]*/g)) {
+      assert.match(command, /\s--no-focus\b/, command);
+    }
+  }
+});
+
 test("a prompt that starts with a dash reaches the agent as a prompt", () => {
   for (const id of profileIds()) {
     const command = launchCommand({ profile: id, prompt: "-h" });
@@ -859,7 +870,7 @@ test("profiles reports the pinned models, defaults, and verified CLI versions", 
   assert.equal(listed.defaults.reviewer, "claude");
   const model = (id) => listed.profiles.find((profile) => profile.id === id).model;
   assert.equal(model("claude-opus"), "claude-opus-5-6");
-  assert.equal(model("claude-fable"), "claude-fable-5-1");
+  assert.equal(model("claude-fable"), "claude-fable-5-2");
   assert.equal(model("codex-sol-write"), "gpt-6.2-sol");
   assert.equal(model("codex-sol-read"), "gpt-6.2-sol");
   assert.equal(model("codex-astra-write"), "gpt-6.3-astra");

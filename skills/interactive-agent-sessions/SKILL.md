@@ -110,7 +110,7 @@ herdr pane run "$PANE" "$LAUNCH"
 
 `node "$WORK_HELPER" profiles` prints the pinned models, supported efforts, defaults, and verified CLI versions. `scripts/agent-profiles.mjs` holds the values; [Agent launch profiles](../../docs/agent-launch-profiles.md) explains the design.
 
-Profiles: `claude-opus`, `claude-fable`, `codex-sol-write`, `codex-sol-read`, `pi-ambient`. Fable is pinned to `claude-fable-5-1`; the bare `fable` alias resolves differently through the apps gateway, so it is never used. `pi-ambient` takes its model, effort, and tool policy from personal settings and is therefore not reproducible from this repository; prefer a pinned profile.
+Profiles: `claude-opus`, `claude-fable`, `codex-sol-write`, `codex-sol-read`, `pi-ambient`. Fable is pinned to `claude-fable-5-2`; the bare `fable` alias resolves differently through the apps gateway, so it is never used. `pi-ambient` takes its model, effort, and tool policy from personal settings and is therefore not reproducible from this repository; prefer a pinned profile.
 
 Astra is an explicit Martin-approved escalation for work Sol failed or is plainly unsuited to.
 No agent name routes to it. See [model selection](../../docs/model-selection.md).
@@ -150,8 +150,9 @@ for a child. If none exists for this worktree, label the current workspace for t
   read-only investigation beside the parent. Use a named tab for independent work, a long or noisy
   task or when the tab already has two panes. A tab is not filesystem isolation.
 - Label children by role, not repository. Examples: workspace `#26 · interactive sessions`, tab
-  `Implementation` or `PR #42 · Review`. Focus the new terminal unless Martin asks otherwise.
-  Report its location and keep it visible and interruptible.
+  `Implementation` or `PR #42 · Review`. Report its location and keep it visible and interruptible.
+- Preserve Martin's focus unless he explicitly asks to switch. Use `--no-focus` when creating
+  panes, tabs or workspaces. Do not follow a launch with a focus command, even for nested delegates.
 
 ## Checkpoints and previews
 
