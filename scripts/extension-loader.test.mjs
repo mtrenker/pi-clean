@@ -8,7 +8,7 @@ import { DefaultResourceLoader, SettingsManager } from "@earendil-works/pi-codin
 
 const packageRoot = resolve(import.meta.dirname, "..");
 
-test("the package loads Agent Guard and the orchestrator, and Agent Guard enforces local rules with legacy settings", async (t) => {
+test("the package loads Agent Guard, the orchestrator and quick replies, and Agent Guard enforces local rules with legacy settings", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "pi-clean-extension-loader-"));
   const previous = process.env.HOME;
   process.env.HOME = home;
@@ -35,6 +35,7 @@ test("the package loads Agent Guard and the orchestrator, and Agent Guard enforc
   assert.deepEqual(extensions.map(e => e.resolvedPath), [
     join(packageRoot, "extensions/agent-guard/index.ts"),
     join(packageRoot, "extensions/orchestrator/index.ts"),
+    join(packageRoot, "extensions/quick-replies/index.ts"),
   ]);
   assert.ok(extensions[1].commands.has("orchestrate"));
 

@@ -15,6 +15,7 @@
     "test:supply-chain": "node --test .github/scripts/*.test.js",
     "test:guard": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test extensions/agent-guard/*.test.ts",
     "test:orchestrator": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test extensions/orchestrator/*.test.ts",
+    "test:quick-replies": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test extensions/quick-replies/*.test.ts",
     "test:github-work": "node --test scripts/github-work.test.mjs"
   },
   "dependencies": {
