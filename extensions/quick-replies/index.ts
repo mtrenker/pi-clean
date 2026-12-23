@@ -48,6 +48,7 @@ export default function quickReplies(pi: ExtensionAPI): void {
    * session_before_compact can't tell: Pi awaits other extensions' handlers for it first.
    */
   function insertsOnly(ctx: ExtensionContext): boolean {
+    // A run can fail after before_agent_start without ever emitting agent_settled.
     if (ctx.isIdle()) running = false;
     else if (!running) return true;
     return shiftHidden;

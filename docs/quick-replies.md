@@ -56,7 +56,7 @@ any doubt about the gesture ends in the editor instead of in the conversation.
 | A key pressed on a draft | Nothing | Nothing | `Draft kept, nothing sent` (warning color) |
 | Terminal hides Shift | Puts it in the editor | Puts it in the editor, or nothing | `Alt inserts · Enter sends` |
 | `/compact` or a branch summary runs | Puts it in the editor | Puts it in the editor | `Alt inserts · Enter sends` |
-| An extension dialog waits | Goes to the dialog | Goes to the dialog | Bar hidden, and nothing sends even if the editor keeps focus |
+| Pi reports an extension dialog | Goes to the dialog | Goes to the dialog | Bar hidden, and nothing sends even if the editor keeps focus |
 
 - **Sending** uses `pi.sendUserMessage`, so the reply is an ordinary user message with no marker and no
   change to how an agent reads permission. While the agent works it steers, as Enter does.
@@ -99,7 +99,10 @@ Limits that remain:
   (default tmux around Herdr, or AZERTY without extended keys), an edit can still send. Pi sees no
   difference, so only a terminal with extended keys fixes it.
 - A terminal or multiplexer that binds Alt+digit itself (tab switching is common) keeps the key.
-- Pi's own selectors, such as `/model`, emit no event, so the bar stays visible while they take the keys.
+- Pi 1.11.0 doesn't report its own selectors (such as `/model`) or dialogs opened by another
+  extension's shortcut. The bar can stay visible even when the dialog has the keyboard focus.
+- If a single custom reply is wider than the pane, the bar truncates it. The shortcut still uses
+  the full reply. Use Shift+Alt to check the text before sending.
 - If a later-loaded extension registers the same key, Pi uses that one and warns at startup. Extensions
   can't read that result, so the bar still shows the slot.
 - A key-repeat delay above one second, without the Kitty protocol, defeats the hold guard.
@@ -118,7 +121,7 @@ Limits that remain:
 2. Shift+Alt inserts the same word and sends nothing until Enter.
 3. Neither path changes, replaces or sends an existing draft.
 4. `ESC` + digit never sends.
-5. The bar shows the bound replies at every width, and never beside an extension dialog.
+5. The bar wraps slots on narrow screens and hides while Pi reports an extension dialog.
 6. Other keys reach Pi unchanged.
 7. The bar and the keys follow `quick-replies.json` after `/reload`. An invalid file sends nothing.
 8. While the legend says `Alt inserts`, no key sends.
@@ -131,6 +134,6 @@ npm run test:extensions
 npx tsc --noEmit
 ```
 
-The tests feed raw terminal bytes through Pi's own key matching. On 2026-12-23 the same behavior was
-checked in the Pi 1.11.0 interface with an offline model, in tmux with and without extended keys. A
-Kitty terminal was simulated by its key sequences.
+The tests feed raw terminal bytes through Pi's own key matching. On 2026-12-23 we checked Pi
+1.11.0 with an offline model in Herdr and in tmux with and without extended keys. We sent
+simulated keystrokes, not physical key presses.
