@@ -50,6 +50,10 @@ Adds focused guardrails for catastrophic shell commands, sensitive file paths, a
 
 Run `/orchestrate` in a Pi session to make it the long-lived project contact that coordinates workers and feature coordinators. Its compactions keep a bounded ledger of active work, outstanding assignments, pending decisions and verified grants instead of growing summaries. Other sessions are unchanged.
 
+### [Quick replies](docs/quick-replies.md)
+
+A bar above the Pi editor shows seven frequent replies. Alt+1 to Alt+7 sends one (yes, ok, approved, merged, go, continue, done), and Shift+Alt with the digit puts it in the editor instead. Both do nothing while the editor has text. To change the replies, create `~/.pi/agent/quick-replies.json` with a list such as `["yes", "ok", "hold on"]` and run `/reload`. Terminals that don't report Shift with Alt only insert.
+
 ## Interactive delegation with Herdr
 
 Pi-clean intentionally does not ship a subprocess delegation tool or duplicate Herdr command reference. Its `interactive-agent-sessions` skill maps short requests to predictable Claude and Codex launch profiles and placement; it reads Herdr's own skill from `herdr --skill` as the canonical guide to current pane, workspace, output, focus, and intervention commands.
@@ -118,6 +122,7 @@ Set `FLIGHTDECK_TELEMETRY_FILE` to emit compatible worktree and agent-start even
 pi-clean/
 ├── extensions/agent-guard/ # Shell, path, and output safety guardrails
 ├── extensions/orchestrator/ # /orchestrate role and ledger compaction
+├── extensions/quick-replies/ # Alt+digit replies and the bar above the editor
 ├── skills/                 # GitHub workflow, code-quality, and Proton Pass skills
 ├── .claude-plugin/         # Marks the checkout as a Claude Code plugin exposing skills/
 └── scripts/                # GitHub worktree and agent launch helpers
