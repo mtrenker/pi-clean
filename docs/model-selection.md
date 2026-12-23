@@ -9,6 +9,12 @@ pinned model policy.
 Ownership recorded here is historical, not retroactive. Earlier documents keep the model that wrote
 them. Claude Opus 5.6 now owns delegated design.
 
+## Fable refresh, 2026-12-22
+
+Martin chose Fable 5.2 for coordination and Fable reviews. A review launched through the helper
+on Claude Code 2.1.355 ran on `claude-fable-5-2` and left the active Herdr workspace focused.
+The September evidence below concerns 5.1, not 5.2.
+
 ## Opus refresh, 2026-12-22
 
 Martin chose Opus 5.6 for the existing `claude-opus` profile. It remains the default issue author
@@ -50,7 +56,7 @@ at which effort, and which were assumed.
 1. Refresh the existing pins in place. `claude-opus` names `claude-opus-5-6`; `codex-sol-write` and
    `codex-sol-read` name `gpt-6.2-sol`. Profile IDs, agent routing, default efforts, sandbox and
    permission settings stay fixed. Codex now disables both generations of worker controls.
-2. Keep `claude-fable` on `claude-fable-5-1`. Fable stays the coordinator, reachable through
+2. Pin `claude-fable` to `claude-fable-5-2`. Fable stays the coordinator, reachable through
    `launch-command` only, and no helper command routes coding or design to it.
 3. Add exactly one opt-in Astra profile, `codex-astra-write`, on `gpt-6.3-astra`. It is reachable
    through `launch-command` only, and it is not the default for anything.
@@ -184,7 +190,7 @@ policy or authorization boundaries.
 ## Acceptance criteria
 
 1. `scripts/agent-profiles.mjs` is the only file naming a model ID for execution, and it names
-   `claude-opus-5-6`, `claude-fable-5-1`, `gpt-6.2-sol`, and `gpt-6.3-astra`.
+   `claude-opus-5-6`, `claude-fable-5-2`, `gpt-6.2-sol`, and `gpt-6.3-astra`.
 2. `AGENT_PROFILE_IDS`, `DEFAULT_ISSUE_AGENT`, `DEFAULT_REVIEWER`, every default effort, every
    execution value, and every `nativeDelegation` value are unchanged from the previous revision.
 3. `codex-astra-write` renders a command carrying `gpt-6.3-astra`, `model_reasoning_effort="medium"`,

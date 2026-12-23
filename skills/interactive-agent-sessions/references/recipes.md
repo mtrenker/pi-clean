@@ -21,7 +21,7 @@ Use only when the target can be reviewed without filesystem mutation. Swap `--pr
 REVIEW_PROMPT='Review only: the current change. Do not edit files or implement fixes unless Martin explicitly requests fixes in this session. Read the accepted design, full diff and tests. Review correctness, security, regressions, and maintainability against the accepted supported contract. Distinguish reachable blockers, maintainability risks, design gaps, and out-of-contract concerns. A blocker needs a concrete reachable path. Check the agreed architecture and contracts. Can a fresh agent trace state, verify invariants, diagnose failures, recover and change the code safely without the original chat? Judge custom paths and abstractions by workload evidence and operational cost, not familiarity. Flag disproportionate change size, hidden coupling, duplicated policy, tests that obscure the contract and reasoning that exists only in an agent transcript. Apply "Test what earns its place" in agile-engineering. Would we fix the product if this happened? Can the test fail, does anyone rely on the pinned detail, does the boundary match production, and would sharpening an existing test do? A test request names the failure it would catch. A finding against a test names a concrete defect or cost. Neither is automatic. Weigh recurring CI cost against the journeys and critical contracts protected. Check that removing a test preserves evidence for live risks. Lead with Result (a one-line verdict), Check (the file and line evidence behind it), and Your turn (the decision needed), linking lengthy output instead of pasting it; then return evidence-backed findings ordered by severity, with category, file and line evidence, concrete impact, contract assumption, and the smallest maintainable correction. State explicitly when there are no findings. Do not publish comments, approve, merge, delete branches, or perform other protected remote mutations.'
 LAUNCH=$(node "$WORK_HELPER" launch-command --profile claude-fable --effort high --prompt "$REVIEW_PROMPT")
 CURRENT_PANE=$(herdr pane current | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')
-NEW_PANE=$(herdr pane split "$CURRENT_PANE" --direction right --cwd "$PWD" --focus | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')
+NEW_PANE=$(herdr pane split "$CURRENT_PANE" --direction right --cwd "$PWD" --no-focus | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')
 herdr pane rename "$NEW_PANE" 'Fable · review'
 herdr pane run "$NEW_PANE" "$LAUNCH"
 ```
@@ -32,7 +32,7 @@ Unless the repository explicitly requires a shared checkout, use a detached work
 node "$WORK_HELPER" review-pr 42 --reviewer codex
 ```
 
-Then focus and report the returned semantic workspace. The review-only authorization boundary still applies; never publish or merge the review without explicit approval.
+Report the review location without switching focus. The review-only authorization boundary still applies; never publish or merge the review without explicit approval.
 
 ## Focused read-only investigation
 
@@ -40,7 +40,7 @@ Then focus and report the returned semantic workspace. The review-only authoriza
 PROMPT='Investigate why the parser rejects empty input. Read only: do not edit files. Report evidence, likely cause, and the smallest safe correction.'
 LAUNCH=$(node "$WORK_HELPER" launch-command --profile claude-opus --effort medium --prompt "$PROMPT")
 CURRENT_PANE=$(herdr pane current | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')
-NEW_PANE=$(herdr pane split "$CURRENT_PANE" --direction right --cwd "$PWD" --focus | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')
+NEW_PANE=$(herdr pane split "$CURRENT_PANE" --direction right --cwd "$PWD" --no-focus | python3 -c 'import json,sys; print(json.load(sys.stdin)["result"]["pane"]["pane_id"])')
 herdr pane rename "$NEW_PANE" 'Claude · parser investigation'
 herdr pane run "$NEW_PANE" "$LAUNCH"
 ```
@@ -68,12 +68,10 @@ For bounded work meant to sit next to the coordinator, split the current pane in
 
 ```bash
 RESULT=$(node "$WORK_HELPER" start-issue 123 --agent none)
-WORKSPACE=$(printf '%s' "$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["herdrWorkspaceId"])')
 PANE=$(printf '%s' "$RESULT" | python3 -c 'import json,sys; print(json.load(sys.stdin)["herdrPaneId"])')
 PROMPT='Work on GitHub issue #123. Read the repository instructions and issue and implement its next increment in this worktree, committing as you go. When it is validated, push the branch and open its pull request, then stop before starting another; if you cannot reach the remote, report the committed branch and the pull request you would open. Routine steps need no approval; ask before expanding scope. Lead every update with Result / Check / Your turn. Do not merge.'
 LAUNCH=$(node "$WORK_HELPER" launch-command --profile codex-sol-write --effort high --prompt "$PROMPT")
 herdr pane run "$PANE" "$LAUNCH"
-herdr workspace focus "$WORKSPACE"
 ```
 
 ## Coordinated issue with Fable
@@ -84,7 +82,6 @@ Use the same issue-worktree setup when the work has parallel or long-running par
 DELEGATION_PROMPT='Coordinate GitHub issue #123 as a bigger delegated task. Read the repository instructions and issue. You are the coordinator only: do not edit implementation files or perform coding yourself, and never spawn or assign another Fable instance for coding. Martin has not authorized Fable implementation. Decompose the work into bounded, non-overlapping subtasks and assign each to the vendor that fits it, using both Opus (`claude-opus`) and Sol (`codex-sol-write`) only where a second vendor adds independent review or complementary investigation. Assign every product, UX, interaction, visual, architecture, API, or data-model design decision exclusively to Opus and record its direction before dependent implementation. Assign coding only to `claude-opus` or `codex-sol-write`. Start every delegate with the repository helper command `github-work.mjs launch-command`; do not write a model or permission flag by hand, and do not spawn native subagents. Give each delegate a handoff block and require its completion block back before accepting the work. Read and follow the interactive-agent-sessions completion-ownership rule: arrange a full generated callback-handoff block before launch or actively wait and collect the result; only Martin can explicitly request takeover. Ending a turn to await your own workers is not completion of your assignment and must not spend your callback to your parent. Continue authorized work after verifying relevant evidence and answer questions already settled by the assignment. Follow up only for an identified gap or diagnosed cause; stop at the agreed outcome, real decisions or blockers, scope growth, or repeated failure without new evidence. Do not create an automatic reply, retry, or polling loop. Bring Martin consequential choices about patterns and system boundaries with evidence and a recommendation. Have agents handle implementation and independent review. Compare custom paths and abstractions on the actual workload and leave the contracts and recovery steps in the repository. Keep a single writer in this worktree and place every delegate that shares it in this Herdr workspace as a sibling pane or a named tab, never a second workspace; create a separate worktree and workspace only for a subtask that needs an isolated checkout. If repeated review findings expand scope or materially grow the diff, stop the patch loop and run the Opus convergence gate before more implementation. Inspect and synthesize delegated results, run final validation, then push the branch and open its pull request under the shared policy's routine delivery; delegates commit but do not push. Deliver one agreed increment at a time and stop after its pull request, unless Martin asked for the whole issue to be finished. Report in Result / Check / Your turn form with your own conclusions, not the workers' reports again. Do not merge, force-push, delete remote branches, or publish reviews.'
 LAUNCH=$(node "$WORK_HELPER" launch-command --profile claude-fable --effort high --prompt "$DELEGATION_PROMPT")
 herdr pane run "$PANE" "$LAUNCH"
-herdr workspace focus "$WORKSPACE"
 ```
 
 If the helper reports a reused workspace and omits a root pane ID, use the external Herdr skill to re-read that workspace's current pane; do not guess an old ID. Keep one semantic workspace per active issue and report its label after launch.

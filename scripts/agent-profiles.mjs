@@ -16,7 +16,8 @@ const CLAUDE_SPAWNING_TOOLS = "Agent,Workflow";
 // Every launch repeats this, because no flag here is a guarantee.
 export const DELEGATION_BOUNDARY = "Do not spawn native worker subagents or background agents."
   + " Delegate only as a visible Herdr pane or named tab in this workspace, keeping one writer in this"
-  + " worktree, and never create a second workspace for this checkout.";
+  + " worktree, and never create a second workspace for this checkout."
+  + " Use --no-focus and leave focus where it is unless Martin explicitly asks to switch.";
 
 export const VERIFIED_CLIS = {
   claude: "2.1.346",
@@ -37,7 +38,7 @@ export const AGENT_PROFILES = {
   },
   "claude-fable": {
     program: "claude",
-    model: "claude-fable-5-1",
+    model: "claude-fable-5-2",
     efforts: CLAUDE_EFFORTS,
     defaultEffort: "high",
     execution: "bypassPermissions",
