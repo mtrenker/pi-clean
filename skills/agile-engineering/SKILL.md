@@ -53,16 +53,26 @@ Check those paths and record recovery steps when undoing the change is hard.
 
 **Would we fix the product if this really happened?** Start with that question before
 writing a test or repairing a broken one. Name the failure it catches. No coverage quota
-or separate justification document is needed.
+or separate justification document is needed. Apply the same judgment to tests suggested
+in an issue. Keep explicit requirements and required checks.
 
-- For durable bug fixes, add a focused regression test. Cover the important user
-  path and meaningful failure boundaries, rather than every helper or permutation.
-- Prefer the cheapest reliable evidence: a focused unit test, integration check
-  or hands-on run, depending on the uncertainty. Prototype checks must establish
-  whether its answer can be trusted, not cover code that will be discarded.
-- Avoid assertions that merely restate implementation, duplicate the same evidence
-  at every layer, or test framework behavior. Do not build a test framework for a
-  small change. Run required repository checks and report failures honestly.
+For user-facing changes, start with the complete journey. Find the existing test that
+follows the user from their first action to the result they rely on. For a save, that
+might mean reopening the work and using it. If the journey catches the failure, don't
+add another test for it. Otherwise strengthen that journey or add one if none fits.
+For a durable bug fix, see the test fail before the fix and pass after it. Extending
+an existing test counts.
+
+**What could still break while the journey passes?** Add a unit, component or integration
+test only for a distinct failure the journey can't reliably or reasonably expose. A browser
+test that recovers a created item after a lost response doesn't need a component test
+replaying the refresh. If it mocks the API, it still needs separate evidence that the
+server refuses another user's request. A late response after an account switch may be
+easier to reproduce with a controlled component test.
+
+For work without a user journey, start at the public caller or data contract. Use the
+cheapest reliable check there. For prototypes, check whether the answer can be trusted.
+Don't test framework behavior or build a test framework for a small change.
 
 Before adding, keeping or asking for a test, ask:
 
@@ -73,28 +83,31 @@ Before adding, keeping or asking for a test, ask:
 - **Is the pinned detail depended on?** Assert what users, callers, stored data or
   other components rely on. Persisted and wire formats, authorization and security
   decisions, ids or attributes that other code or assistive technology reads, and
-  stated properties are contracts: test them directly. An encoding or call order
-  that nothing consumes is not.
+  stated properties are contracts. Test them where they can fail. A journey that
+  exercises the real boundary and would catch the failure counts. An encoding or
+  call order that nothing consumes is not a contract.
 - **Does the boundary under test match production?** A unit test may stub what
   lies outside its boundary. Inside it, the plugins, configuration and
   serialization that shape what the test checks must be the ones production uses.
 - **Would sharpening an existing test do?** Prefer a sharper assertion, or a case
-  for a distinct failure mechanism, over more inputs of the same kind.
+  for a distinct failure mechanism, over more inputs of the same kind. Don't move
+  every permutation into the browser.
 
 Delete obsolete or duplicate checks within scope. A retired screen can still have the only test
 that catches a lost draft. Prove the replacement catches that failure before removing the old
 check. Investigate flaky first attempts even when a retry passes.
 
 When changed behavior gets no new test, name the existing evidence in the PR. Reviewers
-ask the same questions. A test request names the failure it would catch. A finding against
-a test names a concrete defect or cost. Neither is automatic.
+ask the same questions. A test request names a failure the current suite misses. A finding
+against a test names a concrete defect or cost. For duplication, point to the check that
+already catches the failure.
 
 ### Decide when to run it
 
 A useful test need not run on every push. Follow the repository's required checks.
 
-- **Local development:** Run focused unit, component and integration checks as you work.
-  Keep useful tests in Git and report the relevant results in the PR.
+- **Local development:** Run the relevant checks as you work. A check used to debug a
+  change doesn't automatically belong in the suite. Report results and failures in the PR.
 - **Pull requests:** Prioritize complete user journeys and critical contracts. Tell one story
   per journey, with named steps. Combine actions when one creates the state the next needs.
   Split distinct failures or roles. Before merging a boundary change, test it where it can

@@ -22,6 +22,11 @@ Start with the need and outcome. Name the smallest deliverable increment, a veri
 where to stop, and any constraints or dependencies that change the work. Make it self-contained
 without copying design documents. Follow the issue form and preserve useful context when editing.
 
+Write [validation](../agile-engineering/SKILL.md#test-what-earns-its-place) as a complete
+user journey and its observable result, or the caller contract where no journey applies.
+Name risks the journey misses. Don't prescribe a test per layer, file or acceptance criterion.
+Keep required checks explicit.
+
 Use a parent for a broader outcome and children for independent deliveries. Don't split a small
 change artificially. Use native blockers for ordering. Create only the first executable wave.
 Milestones represent releases or concrete outcomes. Use only repository-defined labels.
